@@ -15,14 +15,14 @@ namespace RealismCommonLib.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Constructor(typeof(EnergyController));
+            return AccessTools.Method(typeof(EnergyController), nameof(EnergyController.SetInfinityGeneration));
         }
 
-        // Set before any area or generator is added, so everything reads the powered state from the start.
-        [PatchPostfix]
-        private static void PatchPostfix(EnergyController __instance)
+        // EFT calls SetInfinityGeneration(IsGuest) on every hideout entry, which is false for your own hideout.
+        [PatchPrefix]
+        private static void PatchPrefix(ref bool isInfinity)
         {
-            if (PluginConfig.InfiniteHideoutPower.Value) __instance.SetInfinityGeneration(true);
+            if (PluginConfig.InfiniteHideoutPower.Value) isInfinity = true;
         }
 
         public static void OnSettingChanged(object sender, EventArgs e)
