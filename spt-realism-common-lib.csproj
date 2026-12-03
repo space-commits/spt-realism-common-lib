@@ -40,7 +40,7 @@
     <!-- Patched compile reference (tools/Update-PatchedReference.ps1): includes the fields spt-realism-common-lib-prepatch
          adds. Compile-time only; the game uses its own Assembly-CSharp, patched in memory by the prepatcher. -->
     <Reference Include="Assembly-CSharp">
-      <HintPath>F:\SP EFT\Realism Mod\Client Mods\Realism\References\Assembly-CSharp.dll</HintPath>
+      <HintPath>F:\SP EFT\Realism Mod\Client Mods\spt-realism-local-dev-orchestration\References\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="AnimationSystem.Types">

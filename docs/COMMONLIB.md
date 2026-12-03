@@ -237,7 +237,7 @@ bool held = activeAim.IsHeld;        // Hold binds only
 - Setting `ModKeybind.Type` or changing the config entry rebuilds the list. A rebuild resets `IsHeld`; a chord still held reports a new press on the next frame.
 - `ModKeybinds.SameChord(a, b)` compares two shortcuts' keys in any order.
 - `ModKeybindRebuildPatch` (postfix on `InputPreset.UpdateBindings`) adds the binds back after each EFT rebuild.
-- Design and test plan: [Shared-Keybind-Resolution-Plan.md](implementation-plans/Shared-Keybind-Resolution-Plan.md). EFT internals: `Realism/docs/Assembly/Input-And-Keybinds.md`.
+- Design and test plan: [Shared-Keybind-Resolution-Plan.md](../../spt-realism-local-dev-orchestration/docs/spt-realism-common-lib/implementation-plans/Shared-Keybind-Resolution-Plan.md). EFT internals: `spt-realism-local-dev-orchestration/docs/Assembly/Input-And-Keybinds.md`.
 
 ### Event Subscription Example
 ```csharp
@@ -293,7 +293,7 @@ Flags are lazy getters over `Chainloader.PluginInfos`. Plugins that depend on th
 
 ## Item Stats (server mod, prepatcher, schema)
 
-The common lib owns the custom item stats pipeline, through three sibling projects (added 2026-11-24, test case: four stats). Architecture and all decisions: `Realism/docs/Item-Stats-Architecture.md` (the single source of truth). This section only summarises it.
+The common lib owns the custom item stats pipeline, through three sibling projects (added 2026-11-24, test case: four stats). Architecture and all decisions: `spt-realism-local-dev-orchestration/docs/Item-Stats-Architecture.md` (the single source of truth). This section only summarises it.
 
 | Project | What it is |
 |---|---|
@@ -302,7 +302,7 @@ The common lib owns the custom item stats pipeline, through three sibling projec
 | `spt-realism-common-lib-server` | SPT server mod. `ItemStatsLoader` (`PostLoad + 100`) reads `templates/` (project, copied from legacy) then `user_templates/`. It selects one entry per item (last wins, `$override` overlays), resolves reskins, and writes values into the item DB: `Realism` fields go into `ExtensionData`, so they reach `_props` in `/client/items`. |
 | `spt-realism-common-lib-server-tests` | xUnit tests for the SPT-free part of the pipeline. |
 
-Client code reads the fields directly (`weaponTemplate.RealismWeaponAllowADS`). That's why this project compiles against `Realism/References/Assembly-CSharp.dll` (see the `update-patched-reference` skill). Fields today:
+Client code reads the fields directly (`weaponTemplate.RealismWeaponAllowADS`). That's why this project compiles against `spt-realism-local-dev-orchestration/References/Assembly-CSharp.dll` (see the `update-patched-reference` skill). Fields today:
 - `ItemTemplate.RealismAllowADS` (default true)
 - `WeaponTemplate.RealismGunHasShoulderContact` (true)
 - `WeaponTemplate.RealismWeaponAllowADS` (true)
@@ -335,14 +335,14 @@ The schema source is also linked into this plugin, so `RealismCommonLib.Schema` 
 - **Rows.** Build them with `ItemAttributeRegistry.CreateLocalizedCompact(id, () => valueKey, () => tooltipKey)`. The name key is `ItemAttributeRegistry.LocaleKey(id)` (`EItemAttributeId/<Member>`).
 - **Loading.** `Patches/LocaleUpdatePatch` adds missing keys to each EFT language after every locale load, from that language's file, else English. Server-sent keys win.
 - **Aliases.** `RealismLocales.AddAlias(key, sourceKey)` gives a missing key another key's text in every language, for text that should read exactly like vanilla (e.g. a new type's label). No translation files needed.
-- Details are in `Realism/docs/Item-Stats-Architecture.md` §4.7.
+- Details are in `spt-realism-local-dev-orchestration/docs/Item-Stats-Architecture.md` §4.7.
 
 **Row icons:** the module that owns a row calls `ItemAttributeRegistry.SetIcon(id, IconSource)` once, e.g. in `Awake`. Sources:
 - `IconSource.Vanilla(EItemAttributeId.SightingRange)`, or any other `GetAttributeIcon` key: effect, health factor or stimulator buff;
 - `IconSource.Resource("characteristics/icons/Fold")`;
 - `IconSource.Embedded(typeof(MyPlugin).Assembly, "balance.png")`, for a PNG embedded in the module's DLL (about 17×17 px).
 
-`Patches/AttributeIconPatch` serves them on first display. A missing or failed icon shows none and logs one `Item attribute icon:` warning. Details are in `Realism/docs/Item-Stats-Architecture.md` §4.7.
+`Patches/AttributeIconPatch` serves them on first display. A missing or failed icon shows none and logs one `Item attribute icon:` warning. Details are in `spt-realism-local-dev-orchestration/docs/Item-Stats-Architecture.md` §4.7.
 
 ## Dependencies
 - **External**: BepInEx, Harmony, SPT reflection/patching libraries (`SPT.Reflection`)

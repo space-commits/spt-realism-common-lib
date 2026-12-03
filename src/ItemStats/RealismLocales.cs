@@ -8,7 +8,7 @@ using Newtonsoft.Json;
 
 namespace RealismCommonLib.ItemStats
 {
-    // Module-owned text merged into EFT's own locale tables (Item-Stats-Architecture.md §4.7). Modules embed
+    // Module-owned text merged into EFT's own locale tables. Modules embed
     // Locales/<lang>.json (flat key -> text) and call AddEmbedded. Every EFT language gets our keys it's missing, from
     // that language's file, else English. Keys the server already sent are left alone, so server-side text overrides ours.
     public static class RealismLocales

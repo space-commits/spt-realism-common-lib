@@ -226,7 +226,7 @@ namespace RealismCommonLib.StateControllers.InstanceState
             BaseEventHandler.RaiseEvent(OnWeaponStateChanged);
         }
 
-        // Realism rule (Item-Stats-Architecture.md §5): the weapon's own stat or any attached shoulder stock gives contact,
+        // Realism rule: the weapon's own stat or any attached shoulder stock gives contact,
         // none while folded. Replaces the vanilla protrudable check, which read integral-stock weapons as stockless.
         public void CheckForShoulderContact(Weapon weapon)
         {

@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace RealismCommonLib.ItemStats
 {
-    // Inspect panel rows for Realism stats (Item-Stats-Architecture.md §4.7). Modules register providers; one Item
+    // Inspect panel rows for Realism stats. Modules register providers; one Item
     // constructor postfix (ItemConstructorPatch) asks every provider for rows. Rows use the prepatched EItemAttributeId
     // members (Schema.ItemAttributeIds); their icons come from SetIcon, served by AttributeIconPatch.
     public static class ItemAttributeRegistry

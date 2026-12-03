@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace RealismCommonLib.ItemStats
 {
-    // Where an inspect row's icon comes from (Item-Stats-Icons-Plan.md). Modules pick one per attribute id with
+    // Where an inspect row's icon comes from. Modules pick one per attribute id with
     // ItemAttributeRegistry.SetIcon; the sprite is only loaded the first time the UI asks for it.
     public sealed class IconSource
     {

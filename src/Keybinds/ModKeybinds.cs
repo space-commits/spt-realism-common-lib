@@ -11,7 +11,6 @@ namespace RealismCommonLib.Keybinds
     // Puts mod keybinds into EFT's input list, so mod and vanilla chords are resolved together by EFT's rule:
     // the chord with more keys wins the shared keys. Mod chords have no special priority and sort after vanilla
     // chords of the same size, so EFT's bindings win ties. Identical chords both fire, as in vanilla.
-    // See docs/implementation-plans/Shared-Keybind-Resolution-Plan.md.
     public static class ModKeybinds
     {
         private static readonly List<ModKeybind> _binds = new List<ModKeybind>();

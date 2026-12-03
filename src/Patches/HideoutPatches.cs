@@ -10,7 +10,6 @@ namespace RealismCommonLib.Patches
 {
     // Dev tool: client-only hideout power with no fuel, using EFT's own EnergyController.SetInfinityGeneration.
     // The server still drains its saved fuel and crafts at its own speed, so this only changes what the client sees.
-    // See Realism/docs/Assembly/Hideout-Generator-Fuel.md.
     public class InfiniteHideoutPowerPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
