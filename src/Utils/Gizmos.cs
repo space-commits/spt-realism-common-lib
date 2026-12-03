@@ -106,93 +106,76 @@ namespace RealismCommonLib.Utils
                 return new UnityEngine.Color(0, 0, 1, opacity);
             }
 
-            public static void VisualizeSphereCollider(SphereCollider sphereCollider, string colliderName)
+            // All three visualisers parent the gizmo to the collider's transform, so it follows the bone and gets
+            // hidden/destroyed with it. Returned so the caller can remove it.
+            public static GameObject VisualizeSphereCollider(SphereCollider sphereCollider, string colliderName, Color? color = null)
             {
-                GameObject sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                UnityEngine.Object.Destroy(sphere.GetComponent<Collider>());
+                GameObject sphere = CreateGizmoPrimitive(PrimitiveType.Sphere, colliderName, color);
 
                 Transform colliderTransform = sphereCollider.transform;
                 sphere.transform.position = colliderTransform.TransformPoint(sphereCollider.center);
-
-                // Unity's default sphere has a radius of 0.5
-                float actualScale = sphereCollider.radius / 0.5f;
-                Vector3 scale = new Vector3(actualScale, actualScale, actualScale);
-                sphere.transform.localScale = Vector3.Scale(colliderTransform.localScale, scale) * PluginConfig.test1.Value;
-
-                Material transparentMaterial = new Material(Shader.Find("Standard"));
-                transparentMaterial.color = GetColor(colliderName);
-                sphere.GetComponent<Renderer>().material = transparentMaterial;
+                sphere.transform.rotation = colliderTransform.rotation;
+                // The primitive has radius 0.5; a sphere collider scales with the largest axis.
+                sphere.transform.localScale = Vector3.one * (sphereCollider.radius * 2f * MaxAxis(colliderTransform.lossyScale));
 
                 sphere.transform.SetParent(colliderTransform, true);
+                return sphere;
             }
 
-            // Parented to the box so it follows the bone and gets hidden/destroyed with it.
-            // Returned so the caller can remove it.
             public static GameObject VisualizeBoxCollider(BoxCollider boxCollider, string colliderName, Color? color = null)
             {
-                GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                cube.name = "Gizmo_" + colliderName;
-
-                // Has to go now, not at end of frame. Under a hit collider (e.g. a plate) it would still register hits.
-                UnityEngine.Object.DestroyImmediate(cube.GetComponent<Collider>());
+                GameObject cube = CreateGizmoPrimitive(PrimitiveType.Cube, colliderName, color);
 
                 Transform colliderTransform = boxCollider.transform;
                 cube.transform.position = colliderTransform.TransformPoint(boxCollider.center);
                 cube.transform.rotation = colliderTransform.rotation;
                 cube.transform.localScale = Vector3.Scale(colliderTransform.lossyScale, boxCollider.size);
 
+                cube.transform.SetParent(colliderTransform, true);
+                return cube;
+            }
+
+            public static GameObject VisualizeCapsuleCollider(CapsuleCollider capsuleCollider, string colliderName, Color? color = null)
+            {
+                GameObject capsule = CreateGizmoPrimitive(PrimitiveType.Capsule, colliderName, color);
+
+                Transform colliderTransform = capsuleCollider.transform;
+                capsule.transform.position = colliderTransform.TransformPoint(capsuleCollider.center);
+
+                // The primitive runs along its y axis; turn it onto the collider's axis.
+                Quaternion axis = capsuleCollider.direction == 0 ? Quaternion.Euler(0f, 0f, 90f)
+                    : capsuleCollider.direction == 2 ? Quaternion.Euler(90f, 0f, 0f)
+                    : Quaternion.identity;
+                capsule.transform.rotation = colliderTransform.rotation * axis;
+
+                // The primitive is 1 wide and 2 tall. Non-uniform scale squashes the end caps a little, fine for a gizmo.
+                float diameter = capsuleCollider.radius * 2f;
+                float height = Mathf.Max(capsuleCollider.height, diameter);
+                capsule.transform.localScale = new Vector3(diameter, height / 2f, diameter) * MaxAxis(colliderTransform.lossyScale);
+
+                capsule.transform.SetParent(colliderTransform, true);
+                return capsule;
+            }
+
+            private static GameObject CreateGizmoPrimitive(PrimitiveType type, string colliderName, Color? color)
+            {
+                GameObject gizmo = GameObject.CreatePrimitive(type);
+                gizmo.name = "Gizmo_" + colliderName;
+
+                // Has to go now, not at end of frame. Under a hit collider (e.g. a plate) it would still register hits.
+                UnityEngine.Object.DestroyImmediate(gizmo.GetComponent<Collider>());
+
                 // Transparent/Diffuse isn't always in the build, so fall back to Standard (opaque)
-                Renderer renderer = cube.GetComponent<Renderer>();
+                Renderer renderer = gizmo.GetComponent<Renderer>();
                 Shader shader = Shader.Find("Transparent/Diffuse") ?? Shader.Find("Standard");
                 if (shader != null) renderer.material = new Material(shader);
                 renderer.material.color = color ?? GetColor(colliderName);
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
-
-                cube.transform.SetParent(colliderTransform, true);
-                return cube;
+                return gizmo;
             }
 
-            public static void VisualizeCapsuleCollider(CapsuleCollider capsuleCollider, string colliderName)
-            {
-                GameObject capsule = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                UnityEngine.Object.Destroy(capsule.GetComponent<Collider>());
-
-                Transform colliderTransform = capsuleCollider.transform;
-                capsule.transform.position = colliderTransform.TransformPoint(capsuleCollider.center);
-
-                // Unity's default capsule size
-                float capsuleDefaultHeight = 2.0f;
-                float capsuleDefaultRadius = 0.5f;
-                float actualScaleHeight = (capsuleCollider.height - 2 * capsuleCollider.radius) / capsuleDefaultHeight;
-                float actualScaleRadius = capsuleCollider.radius / capsuleDefaultRadius;
-
-                Vector3 scale = Vector3.one;
-                Quaternion rotation = Quaternion.identity;
-                switch (capsuleCollider.direction)
-                {
-                    case 0: // x-axis
-                        scale = new Vector3(actualScaleHeight, actualScaleRadius, actualScaleRadius);
-                        rotation = Quaternion.Euler(0, 0, 90);
-                        break;
-                    case 1: // y-axis
-                        scale = new Vector3(actualScaleRadius, actualScaleHeight, actualScaleRadius);
-                        break;
-                    case 2: // z-axis
-                        scale = new Vector3(actualScaleRadius, actualScaleRadius, actualScaleHeight);
-                        rotation = Quaternion.Euler(90, 0, 0);
-                        break;
-                }
-
-                capsule.transform.rotation = colliderTransform.rotation * rotation;
-                capsule.transform.localScale = Vector3.Scale(colliderTransform.localScale, scale) * PluginConfig.test2.Value;
-
-                Material transparentMaterial = new Material(Shader.Find("Transparent/Diffuse"));
-                transparentMaterial.color = GetColor(colliderName);
-                capsule.GetComponent<Renderer>().material = transparentMaterial;
-
-                capsule.transform.SetParent(colliderTransform, true);
-            }
+            private static float MaxAxis(Vector3 v) => Mathf.Max(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
         }
 
 

@@ -54,6 +54,7 @@ namespace RealismCommonLib
             FPSFactor = GetFPSFactor();
 
             Utils.CurveDrawer.HandleInput();
+            PlateTypesCheckPatch.ShowPendingNotice();
         }
 
         void OnGUI()
@@ -66,6 +67,7 @@ namespace RealismCommonLib
             //Input
             new KeyInputPatch1().Enable();
             new KeyInputPatch2().Enable();
+            new ModKeybindRebuildPatch().Enable();
             new NVGTogglePatch().Enable();
             new ThermalTogglePatch().Enable();
             new FaceShieldTogglePatch().Enable();
@@ -119,8 +121,20 @@ namespace RealismCommonLib
             //Weapon
             new WeaponConstructorPatch().Enable();
 
+            //Item stats
+            new ItemConstructorPatch().Enable();
+            new AttributeIconPatch().Enable();
+            new LocaleUpdatePatch().Enable();
+            new CompactAttributeLayoutPatch().Enable();
+            new CompactAttributeTooltipPatch().Enable();
+            new PlateTypesCheckPatch().Enable();
+
             //Bots (dev tools)
             new FreezeBotsPatch().Enable();
+
+            //Hideout (dev tools)
+            new InfiniteHideoutPowerPatch().Enable();
+            PluginConfig.InfiniteHideoutPower.SettingChanged += InfiniteHideoutPowerPatch.OnSettingChanged;
         }
 
         void InstantiateInstanceControllers()

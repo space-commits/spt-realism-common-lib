@@ -8,6 +8,8 @@ using EFT.Animations;
 using static EFT.Player;
 using static RealismCommonLib.Plugin;
 using RealismCommonLib.Events;
+using RealismCommonLib.ItemStats;
+using RealismCommonLib.Schema;
 using System.Linq;
 
 namespace RealismCommonLib.StateControllers.InstanceState
@@ -118,9 +120,8 @@ namespace RealismCommonLib.StateControllers.InstanceState
         {
             get
             {
-                return
-                    PlayerStateInstance.Player.ProceduralWeaponAnimation.CurrentScope != null &&
-                    PlayerStateInstance.Player.ProceduralWeaponAnimation.CurrentScope.IsOptic;
+                return PlayerStateInstance.PWA.ScopeAimTransforms.Count > 0 && 
+                PlayerStateInstance.PWA.CurrentScope.IsOptic;
             }
         }
 
@@ -156,7 +157,11 @@ namespace RealismCommonLib.StateControllers.InstanceState
 
         public bool HasLongMag { get; set; } = false;
 
-        public bool WeaponCanFSADS { get; set; } = false;
+        // Whether a lowered face shield (or other ADS-blocking gear) still lets this weapon aim, and why.
+        // From the Realism item stats (WeaponRules); updated with HasShoulderContact.
+        public bool AllowsFaceShieldAds => FaceShieldAds != FaceShieldAdsReason.Blocked;
+
+        public FaceShieldAdsReason FaceShieldAds { get; private set; } = FaceShieldAdsReason.NoShoulderContact;
 
         public float TotalAimStabilityModi { get; set; } = 1f;
 
@@ -166,7 +171,7 @@ namespace RealismCommonLib.StateControllers.InstanceState
 
         public float BaseMeleePen { get; set; } = 0f;
 
-        public Weapon.EReloadMode WeaponReloadType { get ; internal set; }
+        public Weapon.EReloadMode WeaponReloadType { get; internal set; }
 
         //TODO: should be BSG's aim speed only without attachment overhaul, and should still factor in
         //adrenaline, stamina, injuries, weapon stats, sight etc.
@@ -174,7 +179,7 @@ namespace RealismCommonLib.StateControllers.InstanceState
         {
             get
             {
-                return PlayerStateInstance.Player.ProceduralWeaponAnimation.AimingSpeed;
+                return PlayerStateInstance.PWA.AimingSpeed;
             }
         }
 
@@ -184,7 +189,7 @@ namespace RealismCommonLib.StateControllers.InstanceState
         {
             get
             {
-                return PlayerStateInstance.Player.ProceduralWeaponAnimation.AimingSpeed;
+                return PlayerStateInstance.PWA.AimingSpeed;
             }
         }
 
@@ -221,27 +226,13 @@ namespace RealismCommonLib.StateControllers.InstanceState
             BaseEventHandler.RaiseEvent(OnWeaponStateChanged);
         }
 
+        // Realism rule (Item-Stats-Architecture.md §5): the weapon's own stat or any attached shoulder stock gives contact,
+        // none while folded. Replaces the vanilla protrudable check, which read integral-stock weapons as stockless.
         public void CheckForShoulderContact(Weapon weapon)
         {
-            bool hasShoulderContact = false;
-            IEnumerable<ProtrudableComponent> protrudableComponents = Enumerable.Empty<ProtrudableComponent>();
-            if (ItemManipulator.CanFold(weapon, out var foldable))
-            {
-                if (foldable.FoldedSlot == null)
-                {
-                    hasShoulderContact |= !foldable.Folded;
-                }
-                else if (foldable.FoldedSlot.ContainedItem != null)
-                {
-                    protrudableComponents = ItemExtensions.GetItemComponentsInChildren<ProtrudableComponent>(foldable.FoldedSlot.ContainedItem).ToArray();
-                    hasShoulderContact |= !foldable.Folded && protrudableComponents.Any((ProtrudableComponent x) => x.IsProtruding());
-                }
-            }
-
-            IEnumerable<ProtrudableComponent> remainingProtrudableComponents = ItemExtensions.GetItemComponentsInChildren<ProtrudableComponent>(weapon).Except(protrudableComponents);
-            hasShoulderContact |= remainingProtrudableComponents.Any((ProtrudableComponent x) => x.IsProtruding());
-
-            _hasShoulderContact = hasShoulderContact;
+            WeaponAdsInfo info = WeaponRules.Evaluate(weapon);
+            _hasShoulderContact = info.HasShoulderContact;
+            FaceShieldAds = info.FaceShieldAds;
         }
 
         /// <summary>

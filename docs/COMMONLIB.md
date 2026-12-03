@@ -219,6 +219,25 @@ public void RunOnDestroy() =>
 - **Float modifiers**: `StatModifiers.XyzSpeed.Add(1f)` → `FloatMultiplierHandle`, update `.Multiplier`, remove on destroy
 - **Bool gates**: `BoolHandlers.CanAim.Add(true)` → `BoolGateHandle`, set `.Allowed`, remove on destroy
 - **Input pipelines**: `Pipelines.InputVetoPipeline.Register(...)` returns `IDisposable` subscription
+- **Keybinds**: `ModKeybinds.Register(configEntry, EModBindType.Press | Hold)` → `ModKeybind`. See below.
+
+### Keybinds (`RealismCommonLib.Keybinds`)
+Every module keybind goes through this, never `Input.GetKey` on a `KeyboardShortcut`. Each bind is added to EFT's own input list (`InputPreset._workingKeyCombinations`), so mod and vanilla chords are resolved together by EFT's rule: when chords share a key, the one with more keys wins. Mod chords have no special priority and sort after vanilla chords of the same size, so EFT's bindings win ties. Identical chords both fire, as two identical EFT bindings do; a warning is logged.
+
+```csharp
+// Plugin.Awake, once for the session (EFT's input runs in and out of raid)
+ModKeybind patrol = ModKeybinds.Register(PluginConfig.PatrolKeybind, EModBindType.Press);
+
+// in the module's own Update
+if (patrol.ConsumePress()) { ... }   // once per press, only valid for the press frame and the next
+bool held = activeAim.IsHeld;        // Hold binds only
+```
+
+- `Press` fires when the chord's last key goes down, in any order. `Hold` is held state, and can start mid-hold once a bigger chord lets go of the keys (EFT's `Continuous` behaviour).
+- Setting `ModKeybind.Type` or changing the config entry rebuilds the list. A rebuild resets `IsHeld`; a chord still held reports a new press on the next frame.
+- `ModKeybinds.SameChord(a, b)` compares two shortcuts' keys in any order.
+- `ModKeybindRebuildPatch` (postfix on `InputPreset.UpdateBindings`) adds the binds back after each EFT rebuild.
+- Design and test plan: [Shared-Keybind-Resolution-Plan.md](implementation-plans/Shared-Keybind-Resolution-Plan.md). EFT internals: `Realism/docs/Assembly/Input-And-Keybinds.md`.
 
 ### Event Subscription Example
 ```csharp
@@ -271,6 +290,59 @@ For third-party mods that can't register a provider, use an isolated soft-refere
 
 ### PluginRegistry
 Flags are lazy getters over `Chainloader.PluginInfos`. Plugins that depend on the common lib aren't in `PluginInfos` during the common lib's `Awake`, so don't read these flags in any plugin's `Awake`.
+
+## Item Stats (server mod, prepatcher, schema)
+
+The common lib owns the custom item stats pipeline, through three sibling projects (added 2026-11-24, test case: four stats). Architecture and all decisions: `Realism/docs/Item-Stats-Architecture.md` (the single source of truth). This section only summarises it.
+
+| Project | What it is |
+|---|---|
+| `spt-realism-common-lib-schema` | Shared source (no csproj), linked into the two below. `ItemSchemas` lists every legacy template key per `$type`: `Realism` (new client field), `Vanilla` (existing `_props` field) or `Known` (recognised, not applied yet). |
+| `spt-realism-common-lib-prepatch` | BepInEx preloader patcher, the only one in the project. Adds each `Realism` field (`Realism*` names) to `ItemTemplate`/`WeaponTemplate`/`ModTemplate`, with constructor IL for non-CLR defaults, and the shared enum members (`ItemAttributeIds`, `ArmorPlateColliderTypes`). |
+| `spt-realism-common-lib-server` | SPT server mod. `ItemStatsLoader` (`PostLoad + 100`) reads `templates/` (project, copied from legacy) then `user_templates/`. It selects one entry per item (last wins, `$override` overlays), resolves reskins, and writes values into the item DB: `Realism` fields go into `ExtensionData`, so they reach `_props` in `/client/items`. |
+| `spt-realism-common-lib-server-tests` | xUnit tests for the SPT-free part of the pipeline. |
+
+Client code reads the fields directly (`weaponTemplate.RealismWeaponAllowADS`). That's why this project compiles against `Realism/References/Assembly-CSharp.dll` (see the `update-patched-reference` skill). Fields today:
+- `ItemTemplate.RealismAllowADS` (default true)
+- `WeaponTemplate.RealismGunHasShoulderContact` (true)
+- `WeaponTemplate.RealismWeaponAllowADS` (true)
+- `ModTemplate.RealismStockAllowADS` (false)
+
+- `ModTemplate.RealismStockKind` (int `Schema.StockKind`, default `None`; from legacy `ModType` by the `StockKind` rule, or `VanillaStock` by a class rule)
+
+Mod `HasShoulderContact` is a vanilla field, written straight to `ModTemplate.HasShoulderContact`.
+
+The schema source is also linked into this plugin, so `RealismCommonLib.Schema` (`StockKind`, `ShoulderContactRules`, `ItemAttributeIds`, `ArmorPlateColliderTypes`) is available to modules.
+
+**Module template data (server, 2026-11-27):** a `Module(key, type, owner)` schema entry is template data that only its owner module acts on. The pipeline resolves it (overrides, reskins) but never writes it into the item. A module's server mod injects `RealismCommonLib.Server.ItemStats.ItemTemplateData` and reads `TryGetStringList` / `TryGetStringListMap` / `ItemsWith(key)`. It must run at `PostLoad + 200` or later, reference the common-lib server project with `Private=false`, and declare `ModDependencies` on `com.fontaine.spt-realism-common-lib-server`. First user: Plates Overhaul (`PlateHitboxes`, `PlateSlotHitboxes`).
+
+**Plates install check:** `Patches/PlateTypesCheckPatch` warns (log + in-game notification) when templates use the custom plate types but the Plates Overhaul client isn't loaded (`PluginRegistry.PlatesOverhaulEnabled`, the same GUID pattern as the other modules).
+
+**Facts derived from the stats (2026-11-25).** No policy; modules decide what to do with them:
+- `ItemStats.WeaponRules.Evaluate(Weapon)` → `WeaponAdsInfo`, for any weapon: shoulder contact (gun stat or any shoulder stock, none while folded), stock allows face shield ADS, `FaceShieldAdsReason`.
+- `WeaponState.HasShoulderContact`, `AllowsFaceShieldAds`, `FaceShieldAds`: for the weapon in hands, updated on weapon state changes. This replaced the vanilla protrudable check, so integral-stock weapons now have contact.
+- `GearState.GearBlocksAds` / `AdsBlockingGear`: worn items (and their attached parts) with `RealismAllowADS = false` that are in effect. A toggleable face shield counts only while lowered. `OnGearStateChanged` also fires when this changes.
+
+**Inspect panel rows:** `ItemStats.ItemAttributeRegistry.Register(Func<Item, IEnumerable<ItemAttribute>?>)` plus `CreateCompact(id, name, value)`. `Patches/ItemConstructorPatch` (base `Item` constructor postfix) calls the providers. Ids come from `Schema.ItemAttributeIds`, which the prepatcher adds to `EItemAttributeId`.
+
+**Row tooltips:** pass `tooltip` to `CreateCompact`. The text shows on hovering the row. It's read when the row is shown and again whenever the row's value updates (`Patches/CompactAttributeTooltipPatch`).
+
+**Row layout:** `Patches/CompactAttributeLayoutPatch` re-runs EFT's one/two-column check whenever a row's text is measured, so a long name or a value that grows while the window is open switches the grid to one column instead of overlapping.
+
+**Localized text:**
+- **Setup.** Embed `Locales/<lang>.json` (flat key → text) in the module's DLL. Use `<EmbeddedResource Include="…\Locales\*.json" LogicalName="Locales.%(Filename)%(Extension)" />`, then call `ItemStats.RealismLocales.AddEmbedded(typeof(MyPlugin).Assembly)` once in `Awake`.
+- **Languages to ship:** `en`, `ge`, `ru`, `ch`, `fr`, `es`, `po`, `it` (EFT language codes), each with every key in `en.json`. This is the supported set; see Item-Stats-Architecture.md §4.7.
+- **Rows.** Build them with `ItemAttributeRegistry.CreateLocalizedCompact(id, () => valueKey, () => tooltipKey)`. The name key is `ItemAttributeRegistry.LocaleKey(id)` (`EItemAttributeId/<Member>`).
+- **Loading.** `Patches/LocaleUpdatePatch` adds missing keys to each EFT language after every locale load, from that language's file, else English. Server-sent keys win.
+- **Aliases.** `RealismLocales.AddAlias(key, sourceKey)` gives a missing key another key's text in every language, for text that should read exactly like vanilla (e.g. a new type's label). No translation files needed.
+- Details are in `Realism/docs/Item-Stats-Architecture.md` §4.7.
+
+**Row icons:** the module that owns a row calls `ItemAttributeRegistry.SetIcon(id, IconSource)` once, e.g. in `Awake`. Sources:
+- `IconSource.Vanilla(EItemAttributeId.SightingRange)`, or any other `GetAttributeIcon` key: effect, health factor or stimulator buff;
+- `IconSource.Resource("characteristics/icons/Fold")`;
+- `IconSource.Embedded(typeof(MyPlugin).Assembly, "balance.png")`, for a PNG embedded in the module's DLL (about 17×17 px).
+
+`Patches/AttributeIconPatch` serves them on first display. A missing or failed icon shows none and logs one `Item attribute icon:` warning. Details are in `Realism/docs/Item-Stats-Architecture.md` §4.7.
 
 ## Dependencies
 - **External**: BepInEx, Harmony, SPT reflection/patching libraries (`SPT.Reflection`)

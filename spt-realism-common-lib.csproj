@@ -37,8 +37,10 @@
       <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\Comfort.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- Patched compile reference (tools/Update-PatchedReference.ps1): includes the fields spt-realism-common-lib-prepatch
+         adds. Compile-time only; the game uses its own Assembly-CSharp, patched in memory by the prepatcher. -->
     <Reference Include="Assembly-CSharp">
-      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll</HintPath>
+      <HintPath>F:\SP EFT\Realism Mod\Client Mods\Realism\References\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="AnimationSystem.Types">
@@ -65,6 +67,14 @@
       <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\UnityEngine.PhysicsModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\UnityEngine.ImageConversionModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Sirenix.Serialization">
+      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\Sirenix.Serialization.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UnityEngine.UI">
       <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\UnityEngine.UI.dll</HintPath>
       <Private>false</Private>
@@ -78,6 +88,11 @@
       <Private>false</Private>
     </Reference>
     <PackageReference Include="BepInEx.Core" Version="5.4.21" />
+  </ItemGroup>
+
+  <!-- Shared item stat schema and rules (also compiled into the prepatcher and the server mod). -->
+  <ItemGroup>
+    <Compile Include="..\spt-realism-common-lib-schema\src\**\*.cs" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <Target Name="PostBuildCopy" AfterTargets="Build">
     <Copy SourceFiles="$(TargetDir)$(TargetFileName)" DestinationFolder="F:\SP EFT\SPT-41X\BepInEx\plugins\Realism" />

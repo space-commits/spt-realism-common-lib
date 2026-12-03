@@ -124,8 +124,9 @@ namespace RealismCommonLib.StateControllers.InstanceState
             }
         }
 
+        //set while a non-weapon item is in hand, null while a gun is
         internal MongoID? PreviouslyEquippedItemId { get; set; }
-        //instance id, not template id, so two guns of the same model still count as a swap
+        //last gun held, kept while an item is in hand. Instance id, not template id, so two guns of the same model still count as a swap
         internal string? PreviouslyEquippedGunId { get; set; }
         public float BaseStaminaPerc { get; private set; }
 

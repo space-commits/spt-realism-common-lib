@@ -17,6 +17,7 @@ namespace RealismCommonLib
         public static ConfigEntry<bool> EnableRecoilLogging { get; set; }
         public static ConfigEntry<bool> EnableBallisticsLogging { get; set; }
         public static ConfigEntry<bool> FreezeBots { get; set; }
+        public static ConfigEntry<bool> InfiniteHideoutPower { get; set; }
         public static ConfigEntry<float> test1 { get; set; }
         public static ConfigEntry<float> test2 { get; set; }
         public static ConfigEntry<float> test3 { get; set; }
@@ -84,6 +85,7 @@ namespace RealismCommonLib
             ZoneDebug = config.Bind<bool>(dev, "Enable Zone Debug", false, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 30, IsAdvanced = true, Browsable = true }));
             DevMode = config.Bind<bool>(dev, "Enable Dev Mode", false, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 29, IsAdvanced = true, Browsable = true }));
             FreezeBots = config.Bind<bool>(dev, "Freeze Bots", false, new ConfigDescription("Bots that spawn while this is on never activate their AI and stand still where they spawned (same as a bot spawned without a weapon). Bots already active are unaffected. Turning it off lets frozen bots activate.", null, new ConfigurationManagerAttributes { Order = 25, IsAdvanced = true, Browsable = true }));
+            InfiniteHideoutPower = config.Bind<bool>(dev, "Infinite Hideout Power", false, new ConfigDescription("Client only: the hideout has power with no fuel, and the client stops draining fuel. Takes effect immediately. The server still drains its saved fuel and crafts at its own speed, so crafts can look finished before the server lets you collect them, and fuel levels come back from the server on reload.", null, new ConfigurationManagerAttributes { Order = 24, IsAdvanced = true, Browsable = true }));
             EnableBallisticsLogging = config.Bind<bool>(dev, "Enable Ballistics Logging", false, new ConfigDescription("Enables Logging For Debug And Dev", null, new ConfigurationManagerAttributes { Order = 20, IsAdvanced = true, Browsable = true }));
             EnableGeneralLogging = config.Bind<bool>(dev, "Enable General Logging", false, new ConfigDescription("Enables Logging For Debug And Dev", null, new ConfigurationManagerAttributes { Order = 10, IsAdvanced = true, Browsable = true }));
             EnableMedicalLogging = config.Bind<bool>(dev, "Enable Medical Logging", false, new ConfigDescription("Enables Logging For Debug And Dev", null, new ConfigurationManagerAttributes { Order = 10, IsAdvanced = true, Browsable = true }));

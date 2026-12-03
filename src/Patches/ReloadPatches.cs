@@ -179,9 +179,12 @@ namespace RealismCommonLib.Patches
             return typeof(FirearmsAnimator).GetMethod("Rechamber");
         }
 
+        // EFT calls Rechamber(true) when the rechamber starts and Rechamber(false) from RechamberOperation.SwitchToIdle when it ends,
+        // so only the true call is a rechamber starting
         [PatchPrefix]
-        private static void PatchPrefix(FirearmsAnimator __instance)
+        private static void PatchPrefix(FirearmsAnimator __instance, bool val)
         {
+            if (!val) return;
             Player player = Plugin.PlayerStateInstance.Player;
             if (player == null) return;
             Player.FirearmController fc = player.HandsController as Player.FirearmController;
