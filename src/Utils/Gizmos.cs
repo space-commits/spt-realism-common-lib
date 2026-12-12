@@ -87,7 +87,7 @@ namespace RealismCommonLib.Utils
 
            private static UnityEngine.Color GetColor(string colliderName)
             {
-                float opacity = PluginConfig.test2.Value;
+                float opacity = 0.6f;
                 if (colliderName.Contains("_chest") || colliderName.Contains("_back") || colliderName.Contains("_side") || colliderName.ToLower() == "left" || colliderName.ToLower() == "right" || colliderName.ToLower() == "top") return Color.magenta;
                 if (colliderName.Contains("SpineTopChest") || colliderName.Contains("SAPI_back")) return new UnityEngine.Color(1, 0, 0, opacity);
                 if (colliderName.Contains("SpineLowerChest")) return new UnityEngine.Color(0, 1, 0, opacity);
