@@ -87,7 +87,15 @@
       <HintPath>$(ManagedDir)Newtonsoft.Json.dll</HintPath>
       <Private>false</Private>
     </Reference>
-    <PackageReference Include="BepInEx.Core" Version="5.4.21" />
+    <!-- SPT's bundled BepInEx and Harmony, so the code compiles against exactly what runs. -->
+    <Reference Include="BepInEx">
+      <HintPath>$(BepInExDir)core\BepInEx.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(BepInExDir)core\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
   <!-- Shared item stat schema and rules (also compiled into the prepatcher and the server mod). -->
