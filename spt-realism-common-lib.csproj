@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
@@ -18,73 +18,73 @@
 
   <ItemGroup>
     <Reference Include="SPTarkov.Reflection">
-      <HintPath>F:\SP EFT\SPT-41X\BepInEx\plugins\spt\spt-reflection.dll</HintPath>
+      <HintPath>$(BepInExDir)plugins\spt\spt-reflection.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="SPTarkov.Common">
-      <HintPath>F:\SP EFT\SPT-41X\BepInEx\plugins\spt\spt-common.dll</HintPath>
+      <HintPath>$(BepInExDir)plugins\spt\spt-common.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.AudioModule">
-      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\UnityEngine.AudioModule.dll</HintPath>
+      <HintPath>$(ManagedDir)UnityEngine.AudioModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="ItemComponent.Types">
-      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\ItemComponent.Types.dll</HintPath>
+      <HintPath>$(ManagedDir)ItemComponent.Types.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Comfort">
-      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\Comfort.dll</HintPath>
+      <HintPath>$(ManagedDir)Comfort.dll</HintPath>
       <Private>false</Private>
     </Reference>
-    <!-- Patched compile reference (tools/Update-PatchedReference.ps1): includes the fields spt-realism-common-lib-prepatch
+    <!-- Patched compile reference (spt-realism-common-lib-prepatch/tools/Update-PatchedReference.ps1): includes the fields spt-realism-common-lib-prepatch
          adds. Compile-time only; the game uses its own Assembly-CSharp, patched in memory by the prepatcher. -->
     <Reference Include="Assembly-CSharp">
-      <HintPath>F:\SP EFT\Realism Mod\Client Mods\spt-realism-local-dev-orchestration\References\Assembly-CSharp.dll</HintPath>
+      <HintPath>$(PatchedRefPath)</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="AnimationSystem.Types">
-      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\AnimationSystem.Types.dll</HintPath>
+      <HintPath>$(ManagedDir)AnimationSystem.Types.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine">
-      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\UnityEngine.dll</HintPath>
+      <HintPath>$(ManagedDir)UnityEngine.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.InputLegacyModule">
-      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\UnityEngine.InputLegacyModule.dll</HintPath>
+      <HintPath>$(ManagedDir)UnityEngine.InputLegacyModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.CoreModule">
-      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+      <HintPath>$(ManagedDir)UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.UIModule">
-      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\UnityEngine.UIModule.dll</HintPath>
+      <HintPath>$(ManagedDir)UnityEngine.UIModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.PhysicsModule">
-      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\UnityEngine.PhysicsModule.dll</HintPath>
+      <HintPath>$(ManagedDir)UnityEngine.PhysicsModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.ImageConversionModule">
-      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\UnityEngine.ImageConversionModule.dll</HintPath>
+      <HintPath>$(ManagedDir)UnityEngine.ImageConversionModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Sirenix.Serialization">
-      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\Sirenix.Serialization.dll</HintPath>
+      <HintPath>$(ManagedDir)Sirenix.Serialization.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.UI">
-      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\UnityEngine.UI.dll</HintPath>
+      <HintPath>$(ManagedDir)UnityEngine.UI.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.IMGUIModule">
-      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\UnityEngine.IMGUIModule.dll</HintPath>
+      <HintPath>$(ManagedDir)UnityEngine.IMGUIModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Newtonsoft.Json">
-      <HintPath>F:\SP EFT\SPT-41X\EscapeFromTarkov_Data\Managed\Newtonsoft.Json.dll</HintPath>
+      <HintPath>$(ManagedDir)Newtonsoft.Json.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <PackageReference Include="BepInEx.Core" Version="5.4.21" />
@@ -94,8 +94,11 @@
   <ItemGroup>
     <Compile Include="..\spt-realism-common-lib-schema\src\**\*.cs" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
-  <Target Name="PostBuildCopy" AfterTargets="Build">
-    <Copy SourceFiles="$(TargetDir)$(TargetFileName)" DestinationFolder="F:\SP EFT\SPT-41X\BepInEx\plugins\Realism" />
+  <!-- Generates the patched Assembly-CSharp before compiling. The other client mods get it by building this first. -->
+  <Import Project="..\spt-realism-common-lib-prepatch\build\PatchedReference.targets" />
+
+  <Target Name="PostBuildCopy" AfterTargets="Build" Condition="'$(DeployToSpt)' == 'true'">
+    <Copy SourceFiles="$(TargetDir)$(TargetFileName)" DestinationFolder="$(BepInExDir)plugins\Realism" />
   </Target>
 
 </Project>

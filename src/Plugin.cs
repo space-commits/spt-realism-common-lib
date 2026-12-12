@@ -118,9 +118,6 @@ namespace RealismCommonLib
             new SetMagInWeaponPatch().Enable();
             new SetSpeedParametersPatch().Enable();
 
-            //Weapon
-            new WeaponConstructorPatch().Enable();
-
             //Item stats
             new ItemConstructorPatch().Enable();
             new AttributeIconPatch().Enable();
