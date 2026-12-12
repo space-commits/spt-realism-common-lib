@@ -6,10 +6,8 @@ namespace RealismCommonLib
 {
     internal static class PluginConfig
     {
+#pragma warning disable CS8618
         //dev config options
-        public static ConfigEntry<bool> DevMode { get; set; }
-        public static ConfigEntry<bool> ZoneDebug { get; set; }
-        public static ConfigEntry<String> TargetZone { get; set; }
         public static ConfigEntry<bool> EnableGeneralLogging { get; set; }
         public static ConfigEntry<bool> EnableMedicalLogging { get; set; }
         public static ConfigEntry<bool> EnableReloadLogging { get; set; }
@@ -28,10 +26,7 @@ namespace RealismCommonLib
         public static ConfigEntry<float> test8 { get; set; }
         public static ConfigEntry<float> test9 { get; set; }
         public static ConfigEntry<float> test10 { get; set; }
-        public static ConfigEntry<KeyboardShortcut> AddEffectKeybind { get; set; }
-        public static ConfigEntry<KeyboardShortcut> AddZone { get; set; }
-        public static ConfigEntry<int> AddEffectBodyPart { get; set; }
-        public static ConfigEntry<String> AddEffectType { get; set; }
+
 
         //TODO: use firing start event, and have modules make their own timers
         public static ConfigEntry<float> FiringResetDelay { get; set; }
@@ -60,6 +55,7 @@ namespace RealismCommonLib
         public static ConfigEntry<float> RevolverReloadMulti { get; set; }
         public static ConfigEntry<float> GlobalBoltSpeedMulti { get; set; }
         public static ConfigEntry<float> RechamberPistolSpeedMulti { get; set; }
+#pragma warning restore CS8618
 
         public static void InitConfigBindings(ConfigFile config)
         {
@@ -77,13 +73,6 @@ namespace RealismCommonLib
             test8 = config.Bind<float>(dev, "test 8", 1f, new ConfigDescription("", new AcceptableValueRange<float>(-5000f, 5000f), new ConfigurationManagerAttributes { Order = 100, IsAdvanced = true, Browsable = true }));
             test9 = config.Bind<float>(dev, "test 9", 1f, new ConfigDescription("", new AcceptableValueRange<float>(-5000f, 5000f), new ConfigurationManagerAttributes { Order = 90, IsAdvanced = true, Browsable = true }));
             test10 = config.Bind<float>(dev, "test 10", 1f, new ConfigDescription("", new AcceptableValueRange<float>(-5000f, 5000f), new ConfigurationManagerAttributes { Order = 80, IsAdvanced = true, Browsable = true }));
-            AddZone = config.Bind(dev, "Create Debug Zone", new KeyboardShortcut(KeyCode.None), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 70, IsAdvanced = true, Browsable = true }));
-            TargetZone = config.Bind<string>(dev, "TargetZone", "", new ConfigDescription("DebugZone", null, new ConfigurationManagerAttributes { Order = 65, IsAdvanced = true, Browsable = true }));
-            AddEffectType = config.Bind<string>(dev, "Effect Type", "", new ConfigDescription("HeavyBleeding, LightBleeding, Fracture, removeHP, addHP.", null, new ConfigurationManagerAttributes { Order = 60, IsAdvanced = true, Browsable = true }));
-            AddEffectBodyPart = config.Bind<int>(dev, "Body Part Index", 1, new ConfigDescription("Head = 0, Chest = 1, Stomach = 2, Letft Arm, Right Arm, Left Leg, Right Leg, Common (whole body)", null, new ConfigurationManagerAttributes { Order = 50, IsAdvanced = true, Browsable = true }));
-            AddEffectKeybind = config.Bind(dev, "Add Effect Keybind", new KeyboardShortcut(KeyCode.None), new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 40, IsAdvanced = true, Browsable = true }));
-            ZoneDebug = config.Bind<bool>(dev, "Enable Zone Debug", false, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 30, IsAdvanced = true, Browsable = true }));
-            DevMode = config.Bind<bool>(dev, "Enable Dev Mode", false, new ConfigDescription("", null, new ConfigurationManagerAttributes { Order = 29, IsAdvanced = true, Browsable = true }));
             FreezeBots = config.Bind<bool>(dev, "Freeze Bots", false, new ConfigDescription("Bots that spawn while this is on never activate their AI and stand still where they spawned (same as a bot spawned without a weapon). Bots already active are unaffected. Turning it off lets frozen bots activate.", null, new ConfigurationManagerAttributes { Order = 25, IsAdvanced = true, Browsable = true }));
             InfiniteHideoutPower = config.Bind<bool>(dev, "Infinite Hideout Power", false, new ConfigDescription("Client only: the hideout has power with no fuel, and the client stops draining fuel. Takes effect immediately. The server still drains its saved fuel and crafts at its own speed, so crafts can look finished before the server lets you collect them, and fuel levels come back from the server on reload.", null, new ConfigurationManagerAttributes { Order = 24, IsAdvanced = true, Browsable = true }));
             EnableBallisticsLogging = config.Bind<bool>(dev, "Enable Ballistics Logging", false, new ConfigDescription("Enables Logging For Debug And Dev", null, new ConfigurationManagerAttributes { Order = 20, IsAdvanced = true, Browsable = true }));
@@ -92,6 +81,7 @@ namespace RealismCommonLib
             EnableReloadLogging = config.Bind<bool>(dev, "Enable Reload Logging", false, new ConfigDescription("Enables Logging For Debug And Dev", null, new ConfigurationManagerAttributes { Order = 10, IsAdvanced = true, Browsable = true }));
             EnablePWALogging = config.Bind<bool>(dev, "Enable PWA Logging", false, new ConfigDescription("Enables Logging For Debug And Dev", null, new ConfigurationManagerAttributes { Order = 10, IsAdvanced = true, Browsable = true }));
             EnableRecoilLogging = config.Bind<bool>(dev, "Enable Recoil Logging", false, new ConfigDescription("Enables Logging For Debug And Dev", null, new ConfigurationManagerAttributes { Order = 10, IsAdvanced = true, Browsable = true }));
+           
             FiringResetDelay = config.Bind<float>(firingState, "Firing Reset Delay", 0.14f, new ConfigDescription("The Time In Seconds That Has To Be Elapsed Before Firing Is Considered Over, Used By Different Modules To Time Resets Related To Firing,", new AcceptableValueRange<float>(-0.1f, 0.5f), new ConfigurationManagerAttributes { IsAdvanced = true, Order = 4 }));
             FiringDeafenResetDelay = config.Bind<float>(firingState, "Firing Deafen Reset Delay", 1f, new ConfigDescription("The Time In Seconds That Has To Be Elapsed Before Firing Is Considered Over, Used By Different Modules To Time Resets Related To Firing,", new AcceptableValueRange<float>(-0.1f, 0.5f), new ConfigurationManagerAttributes { IsAdvanced = true, Order = 4 }));
             FiringVisualResetDelay = config.Bind<float>(firingState, "Firing Visual Recoil Reset Delay", 0.12f, new ConfigDescription("The Time In Seconds That Has To Be Elapsed Before Firing Is Considered Over, Used By Different Modules To Time Resets Related To Firing,", new AcceptableValueRange<float>(-0.1f, 0.5f), new ConfigurationManagerAttributes { IsAdvanced = true, Order = 4 }));
@@ -119,8 +109,10 @@ namespace RealismCommonLib
             NewMagSpeedMulti = config.Bind<float>(weaponSpeed, "Insert Magazine Reload Speed Multi", 1f, new ConfigDescription("Speed of inserting magazine during reload sequance.", new AcceptableValueRange<float>(0.1f, 10.0f), new ConfigurationManagerAttributes { ShowRangeAsPercent = false, Order = 1 }));
         }
 
+#pragma warning disable CS8618
         public static ConfigEntry<KeyboardShortcut> ToggleCurveEditorKey;
         public static ConfigEntry<string> CurveFilePath;
+#pragma warning restore CS8618
 
         public static void InitTempBindings(ConfigFile config)
         {
