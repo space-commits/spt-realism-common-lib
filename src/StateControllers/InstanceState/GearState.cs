@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using EFT;
 using EFT.InventoryLogic;
 using RealismCommonLib.Events;
@@ -20,7 +22,25 @@ namespace RealismCommonLib.StateControllers.InstanceState
         public bool GearBlocksMouth { get; private set; }
 
         /// <summary>
-        /// Fires from CheckGear when a gear flag (face shield, NVG, thermal) actually changes, after the flags are updated.
+        /// True if any worn item with RealismAllowADS = false is in effect: always, or only while lowered if it has a
+        /// toggleable face shield. Whether that actually blocks ADS is up to the module (e.g. weapon exceptions).
+        /// </summary>
+        public bool GearBlocksAds { get; private set; }
+
+        /// <summary>Names of the worn items that make GearBlocksAds true, for logs and UI.</summary>
+        public IReadOnlyList<string> AdsBlockingGear => _adsBlockingGear;
+
+        private List<string> _adsBlockingGear = new List<string>();
+
+        // Weapons and containers aren't gear you wear on your head/face/body.
+        private static readonly EquipmentSlot[] WornGearSlots =
+        {
+            EquipmentSlot.Headwear, EquipmentSlot.FaceCover, EquipmentSlot.Eyewear, EquipmentSlot.Earpiece,
+            EquipmentSlot.ArmorVest, EquipmentSlot.TacticalVest, EquipmentSlot.Backpack, EquipmentSlot.ArmBand,
+        };
+
+        /// <summary>
+        /// Fires from CheckGear when a gear flag (face shield, NVG, thermal, ADS-blocking gear) actually changes, after the flags are updated.
         /// Use this instead of the events CheckGear listens to, or you can end up reading the flags before they're refreshed.
         /// </summary>
         public Action? OnGearStateChanged;
@@ -76,16 +96,54 @@ namespace RealismCommonLib.StateControllers.InstanceState
             bool nvg = nvgComponent != null && (nvgComponent.Togglable == null || nvgComponent.Togglable.On);
             bool thermal = thermComponent != null && (thermComponent.Togglable == null || thermComponent.Togglable.On);
 
-            if (faceShield == FaceShieldIsActive && nvg == NVGIsActive && thermal == ThermalIsActive)
+            List<string> blocking = FindAdsBlockingGear(player);
+            bool adsBlockChanged = !blocking.SequenceEqual(_adsBlockingGear);
+
+            if (faceShield == FaceShieldIsActive && nvg == NVGIsActive && thermal == ThermalIsActive && !adsBlockChanged)
                 return;
 
             FaceShieldIsActive = faceShield;
             NVGIsActive = nvg;
             ThermalIsActive = thermal;
+            _adsBlockingGear = blocking;
+            GearBlocksAds = blocking.Count > 0;
 
             PlayerStateInstance.RequestHipInaccuracyRefresh();
 
             BaseEventHandler.RaiseEvent(OnGearStateChanged);
+        }
+
+        // Worn items and everything attached to them through slots (visors, plates), not container contents.
+        private static List<string> FindAdsBlockingGear(Player player)
+        {
+            var blocking = new List<string>();
+            foreach (EquipmentSlot slotName in WornGearSlots)
+            {
+                Item? item = player.Equipment.GetSlot(slotName)?.ContainedItem;
+                if (item != null) CollectBlocking(item, blocking);
+            }
+            return blocking;
+        }
+
+        private static void CollectBlocking(Item item, List<string> blocking)
+        {
+            if (!item.Template.RealismAllowADS && BlockIsInEffect(item))
+                blocking.Add($"{item.LocalizedName()} ({item.TemplateId})");
+
+            if (item is CompoundItem compound && compound.Slots != null)
+            {
+                foreach (Slot slot in compound.Slots)
+                {
+                    if (slot.ContainedItem != null) CollectBlocking(slot.ContainedItem, blocking);
+                }
+            }
+        }
+
+        // A toggleable face shield only blocks while lowered; anything else blocks while worn.
+        private static bool BlockIsInEffect(Item item)
+        {
+            FaceShieldComponent? faceShield = item.GetItemComponent<FaceShieldComponent>();
+            return faceShield?.Togglable == null || faceShield.Togglable.On;
         }
     }
 }

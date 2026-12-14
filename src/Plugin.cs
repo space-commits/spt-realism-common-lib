@@ -16,7 +16,7 @@ namespace RealismCommonLib
     {
         public const string MOD_GUID = "com.fontaine.spt-realism-common-lib";
         public const string MOD_NAME = "Fontaine-SPTRealismCommon-Lib";
-        public const string MOD_VERSION = "0.1.0";
+        public const string MOD_VERSION = "1.0.0";
 
         //common lib's state and controller instances
         public static GameState GameStateInstance;
@@ -54,6 +54,7 @@ namespace RealismCommonLib
             FPSFactor = GetFPSFactor();
 
             Utils.CurveDrawer.HandleInput();
+            PlateTypesCheckPatch.ShowPendingNotice();
         }
 
         void OnGUI()
@@ -66,6 +67,7 @@ namespace RealismCommonLib
             //Input
             new KeyInputPatch1().Enable();
             new KeyInputPatch2().Enable();
+            new ModKeybindRebuildPatch().Enable();
             new NVGTogglePatch().Enable();
             new ThermalTogglePatch().Enable();
             new FaceShieldTogglePatch().Enable();
@@ -116,11 +118,20 @@ namespace RealismCommonLib
             new SetMagInWeaponPatch().Enable();
             new SetSpeedParametersPatch().Enable();
 
-            //Weapon
-            new WeaponConstructorPatch().Enable();
+            //Item stats
+            new ItemConstructorPatch().Enable();
+            new AttributeIconPatch().Enable();
+            new LocaleUpdatePatch().Enable();
+            new CompactAttributeLayoutPatch().Enable();
+            new CompactAttributeTooltipPatch().Enable();
+            new PlateTypesCheckPatch().Enable();
 
             //Bots (dev tools)
             new FreezeBotsPatch().Enable();
+
+            //Hideout (dev tools)
+            new InfiniteHideoutPowerPatch().Enable();
+            PluginConfig.InfiniteHideoutPower.SettingChanged += InfiniteHideoutPowerPatch.OnSettingChanged;
         }
 
         void InstantiateInstanceControllers()

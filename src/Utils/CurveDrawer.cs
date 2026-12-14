@@ -70,38 +70,6 @@ namespace RealismCommonLib.Utils
         }
     }
 
-    //TODO: remove, stances will use a single curve for in and out
-    public class Vector3CurveReverse
-    {
-        public AnimationCurve XCurve;
-        public AnimationCurve YCurve;
-        public AnimationCurve ZCurve;
-
-        public Vector3CurveReverse(float x, float y, float z)
-        {
-            XCurve = new AnimationCurve();
-            YCurve = new AnimationCurve();
-            ZCurve = new AnimationCurve();
-
-            XCurve.AddKey(1f, 0f);
-            YCurve.AddKey(1f, 0f);
-            ZCurve.AddKey(1f, 0f);
-
-            XCurve.AddKey(0f, x);
-            YCurve.AddKey(0f, y);
-            ZCurve.AddKey(0f, z);
-        }
-
-        public Vector3 Evaluate(float t)
-        {
-            return new Vector3(
-                XCurve.Evaluate(t),
-                YCurve.Evaluate(t),
-                ZCurve.Evaluate(t)
-            );
-        }
-    }
-
     public static class CurveDrawer
     {
         public static CurveAxis CurrentAxis = CurveAxis.X;

@@ -234,34 +234,40 @@ namespace RealismCommonLib.Patches
 
             PlayerEvents.RaiseOnAnyItemEquipped();
 
+            var playerState = Plugin.PlayerStateInstance;
+
             if (newItem is Weapon weapon)
             {
                 //item id, not template id: two guns of the same model are still a swap
-                if (Plugin.PlayerStateInstance.PreviouslyEquippedGunId != null && weapon.Id != Plugin.PlayerStateInstance.PreviouslyEquippedGunId)
+                bool differentGun = playerState.PreviouslyEquippedGunId != null && weapon.Id != playerState.PreviouslyEquippedGunId;
+
+                //also gun -> item -> another gun, not just gun -> gun
+                if (differentGun)
                 {
                     PlayerEvents.RaiseOnWeaponSwap();
                 }
-                else if (Plugin.PlayerStateInstance.PreviouslyEquippedItemId != null && Plugin.PlayerStateInstance.PreviouslyEquippedGunId == null)
+                else if (playerState.PreviouslyEquippedItemId != null)
                 {
                     PlayerEvents.RaiseOnSwappedFromItemToGun();
                 }
 
                 PlayerEvents.RaiseEquippedWeapon();
 
-                Plugin.PlayerStateInstance.PreviouslyEquippedGunId = weapon.Id;
-                Plugin.PlayerStateInstance.PreviouslyEquippedItemId = null;
+                playerState.PreviouslyEquippedGunId = weapon.Id;
+                playerState.PreviouslyEquippedItemId = null;
             }
             else
             {
-                if (Plugin.PlayerStateInstance.PreviouslyEquippedGunId != null)
+                //only when a gun is in hand, not item -> item
+                if (playerState.PreviouslyEquippedItemId == null && playerState.PreviouslyEquippedGunId != null)
                 {
                     PlayerEvents.RaiseOnSwappedFromGunToItem();
                 }
 
                 PlayerEvents.RaiseEquippedNonWeaponItem();
 
-                Plugin.PlayerStateInstance.PreviouslyEquippedGunId = null;
-                Plugin.PlayerStateInstance.PreviouslyEquippedItemId = newItem?.TemplateId;
+                //gun id is kept so item -> a different gun still counts as a swap
+                playerState.PreviouslyEquippedItemId = newItem.TemplateId;
             }
         }
 

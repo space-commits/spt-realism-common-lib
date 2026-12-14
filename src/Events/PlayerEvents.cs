@@ -48,10 +48,21 @@ namespace RealismCommonLib.Events
             BaseEventHandler.RaiseEvent(OnHandsControllerAssigned);
         }
 
+        /// <summary>
+        /// A different gun was equipped than the last one held (by item instance), directly or with an item in between
+        /// (gun A -> grenade -> gun B). Then it replaces OnSwappedFromItemToGun, which is not raised.
+        /// </summary>
         public static event Action? OnWeaponSwap;
 
+        /// <summary>
+        /// A gun was in hand and a non-weapon item (grenade, meds, knife, ...) was equipped. Not raised for item -> item.
+        /// Followed by OnSwappedFromItemToGun if the same gun comes back, or OnWeaponSwap if a different one does.
+        /// </summary>
         public static event Action? OnSwappedFromGunToItem;
 
+        /// <summary>
+        /// An item was in hand and a gun was equipped that is the same gun as before the item, or the first gun held.
+        /// </summary>
         public static event Action? OnSwappedFromItemToGun;
 
         public static event Action? OnNonWeaponEquipped;

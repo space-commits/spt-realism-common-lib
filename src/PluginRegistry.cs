@@ -14,6 +14,7 @@ namespace RealismCommonLib
         public static bool BallisticsOverhaulEnabled => false; // Chainloader.PluginInfos.ContainsKey("com.fontaine.ballisticsoverhaul");
         public static bool GearOverhaulIsEnabled => false; // Chainloader.PluginInfos.ContainsKey("com.fontaine.gearoverhaul");
         public static bool FOVFixEnabled => Chainloader.PluginInfos.ContainsKey("com.fontaine.fovfix");
+        public static bool PlatesOverhaulEnabled => Chainloader.PluginInfos.ContainsKey("com.fontaine.spt-plates-overhaul");
         public static bool FikaIsPresent => false; // Chainloader.PluginInfos.ContainsKey("com.fika.fika");
     }
 }
