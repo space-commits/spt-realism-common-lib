@@ -2,6 +2,7 @@
 using BepInEx.Logging;
 using RealismCommonLib.Patches;
 using UnityEngine;
+using System.Collections.Generic;
 using System.Text;
 using RealismCommonLib.StateControllers.InstanceState;
 using RealismCommonLib.StateControllers.GlobalState;
@@ -162,6 +163,20 @@ namespace RealismCommonLib
             FiringStateInstance = player.gameObject.AddComponent<FiringState>();
             SkillStateInstance = player.gameObject.AddComponent<SkillState>();
             ReloadStateInstance = player.gameObject.AddComponent<ReloadState>();
+        }
+
+        private static readonly HashSet<string> _skippedNoPlayerState = new HashSet<string>();
+
+        // Player-scoped state is only created for the local player, so it is null on a Fika headless host
+        // (no local player) and before local player init. Patches that run for every animator must skip then.
+        internal static bool LocalPlayerStateReady(string patchName)
+        {
+            if (PlayerStateInstance != null && ReloadStateInstance != null) return true;
+
+            if (_skippedNoPlayerState.Add(patchName))
+                ModLogger.LogInfo($"No local player state, skipping {patchName}");
+
+            return false;
         }
 
         void GetFps()

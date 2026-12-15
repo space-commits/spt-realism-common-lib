@@ -153,6 +153,7 @@ namespace RealismCommonLib.Patches
         [PatchPrefix]
         private static void Prefix(FirearmsAnimator __instance, float fix)
         {
+            if (!Plugin.LocalPlayerStateReady("SetMalfRepairSpeedPatch")) return;
             Player player = Plugin.PlayerStateInstance.Player;
             if (player == null) return;
             Player.FirearmController fc = player.HandsController as Player.FirearmController;
@@ -185,6 +186,7 @@ namespace RealismCommonLib.Patches
         private static void PatchPrefix(FirearmsAnimator __instance, bool val)
         {
             if (!val) return;
+            if (!Plugin.LocalPlayerStateReady("RechamberPatch")) return;
             Player player = Plugin.PlayerStateInstance.Player;
             if (player == null) return;
             Player.FirearmController fc = player.HandsController as Player.FirearmController;
@@ -326,6 +328,7 @@ namespace RealismCommonLib.Patches
         [PatchPostfix]
         private static void PatchPostfix(FirearmsAnimator __instance)
         {
+            if (!Plugin.LocalPlayerStateReady("SetMagTypeCurrentPatch")) return;
             Player player = PlayerStateInstance.Player;
             if (player == null) return;
             Player.FirearmController fc = player.HandsController as Player.FirearmController;
@@ -371,6 +374,7 @@ namespace RealismCommonLib.Patches
         [PatchPostfix]
         private static void PatchPostfix(FirearmsAnimator __instance)
         {
+            if (!Plugin.LocalPlayerStateReady("SetMagInWeaponPatch")) return;
             Player player = PlayerStateInstance.Player;
             if (player == null) return;
             Player.FirearmController fc = player.HandsController as Player.FirearmController;
@@ -521,6 +525,7 @@ namespace RealismCommonLib.Patches
         [PatchPostfix]
         private static void PatchPostfix(FirearmsAnimator __instance, float reload)
         {
+            if (!Plugin.LocalPlayerStateReady("SetSpeedParametersPatch")) return;
             Player player = PlayerStateInstance.Player;
             if (player == null) return;
             Player.FirearmController fc = player.HandsController as Player.FirearmController;

@@ -26,6 +26,7 @@ namespace RealismCommonLib.Patches
         public static void PatchPostfix(ProceduralWeaponAnimation __instance, float str)
         {
             FirearmController firearmController = (FirearmController)_fcField.GetValue(__instance);
+            if (firearmController == null) return;
             Player player = (Player)_playerField.GetValue(firearmController);
 
             if (player != null && player.IsYourPlayer)
