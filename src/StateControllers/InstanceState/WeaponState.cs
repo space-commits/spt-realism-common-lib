@@ -16,6 +16,10 @@ namespace RealismCommonLib.StateControllers.InstanceState
 {
     public class WeaponState : MonoBehaviour
     {
+        public WeaponState(IntPtr pointer) : base(pointer)
+        {
+        }
+
         //state
         private float _totalWeaponWeight;
         private bool _hasShoulderContact;

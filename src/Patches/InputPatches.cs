@@ -1,7 +1,7 @@
 ﻿using EFT.InputSystem;
 using RealismCommonLib.Events;
 using RealismCommonLib.PatchPipeline;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Linq;
 using System.Reflection;

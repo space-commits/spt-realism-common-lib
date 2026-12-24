@@ -57,7 +57,7 @@ namespace RealismCommonLib.ItemStats
 
         internal Sprite? Load(StaticIcons icons)
         {
-            if (_vanillaKey != null) return icons.GetAttributeIcon(_vanillaKey);
+            if (_vanillaKey != null) return icons.GetAttributeIcon(ItemAttributeRegistry.BoxEnum(_vanillaKey));
             if (_resourcePath != null) return Resources.Load<Sprite>(_resourcePath);
             return LoadEmbedded();
         }

@@ -2,7 +2,7 @@ using System.Reflection;
 using EFT.InventoryLogic;
 using EFT.UI;
 using RealismCommonLib.ItemStats;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace RealismCommonLib.Patches
@@ -19,7 +19,8 @@ namespace RealismCommonLib.Patches
         [PatchPostfix]
         private static void PatchPostfix(CompactCharacteristicPanel __instance)
         {
-            __instance.GetComponentInParent<ItemSpecificationPanel>()?.ProcessCompactCells(0f);
+            ItemSpecificationPanel panel = __instance.GetComponentInParent<ItemSpecificationPanel>();
+            if (panel != null) panel.ProcessCompactCells(0f);
         }
     }
 
@@ -33,10 +34,11 @@ namespace RealismCommonLib.Patches
         }
 
         [PatchPostfix]
-        private static void PatchPostfix(ItemAttribute ___ItemAttribute, ref string ____dataForTooltip)
+        private static void PatchPostfix(CompactCharacteristicPanel __instance)
         {
-            if (___ItemAttribute?.Id is EItemAttributeId id && ItemAttributeRegistry.IsRealismId(id))
-                ____dataForTooltip = ___ItemAttribute.FullStringValue();
+            ItemAttribute attribute = __instance.ItemAttribute;
+            if (attribute?.Id != null && attribute.Id.TryUnbox(out EItemAttributeId id) && ItemAttributeRegistry.IsRealismId(id))
+                __instance._dataForTooltip = attribute.FullStringValue.Invoke();
         }
     }
 }

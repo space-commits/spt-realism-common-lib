@@ -4,6 +4,7 @@ using System.Linq;
 using EFT;
 using EFT.InventoryLogic;
 using RealismCommonLib.Events;
+using RealismCommonLib.ItemStats;
 using UnityEngine;
 using static RealismCommonLib.Plugin;
 
@@ -11,6 +12,10 @@ namespace RealismCommonLib.StateControllers.InstanceState
 {
     public class GearState : MonoBehaviour
     {
+        public GearState(IntPtr pointer) : base(pointer)
+        {
+        }
+
         public bool HasGasMask { get; private set; }
 
         public bool FaceShieldIsActive { get; private set; }

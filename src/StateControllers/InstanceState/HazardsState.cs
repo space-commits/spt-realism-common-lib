@@ -1,4 +1,5 @@
-﻿using Comfort.Common;
+﻿using System;
+using Comfort.Common;
 using EFT;
 using EFT.Animations;
 using EFT.HealthSystem;
@@ -8,6 +9,10 @@ namespace RealismCommonLib.StateControllers.InstanceState
 {
     public class HazardsState : MonoBehaviour
     {
+        public HazardsState(IntPtr pointer) : base(pointer)
+        {
+        }
+
         public float TotalToxicity { get; set; } = 0f;
 
         public float TotalRadiation { get; set; } = 0f;

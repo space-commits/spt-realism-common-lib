@@ -1,5 +1,8 @@
 ﻿using BepInEx;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
+using RealismCommonLib.ItemStats;
+using SPTushonka.Reflection.Il2Cpp;
 using RealismCommonLib.Patches;
 using UnityEngine;
 using System.Text;
@@ -12,11 +15,12 @@ using EFT.InputSystem;
 namespace RealismCommonLib
 {
     [BepInPlugin(MOD_GUID, MOD_NAME, MOD_VERSION)]
-    public class Plugin : BaseUnityPlugin
+    [BepInDependency("com.sptushonka.core")]
+    public class Plugin : BasePlugin
     {
         public const string MOD_GUID = "com.fontaine.spt-realism-common-lib";
         public const string MOD_NAME = "Fontaine-SPTRealismCommon-Lib";
-        public const string MOD_VERSION = "1.0.1";
+        public const string MOD_VERSION = "2.0.0";
 
         //common lib's state and controller instances
         public static GameState GameStateInstance;
@@ -39,27 +43,22 @@ namespace RealismCommonLib
 
         public static ManualLogSource ModLogger;
 
-        void Awake()
+        public override void Load()
         {
-            ModLogger = Logger;
+            ModLogger = Log;
             PluginConfig.InitConfigBindings(Config);
             PluginConfig.InitTempBindings(Config);
+            Il2CppInjection.RegisterAll(typeof(Plugin).Assembly, Log);
+            EnumMembers.Add();
+            TemplateStats.BeginLoad();
             EnablePatches();
             InstantiateInstanceControllers();
         }
 
-        void Update()
+        internal static void UpdateFps()
         {
             GetFps();
             FPSFactor = GetFPSFactor();
-
-            Utils.CurveDrawer.HandleInput();
-            PlateTypesCheckPatch.ShowPendingNotice();
-        }
-
-        void OnGUI()
-        {
-            Utils.CurveDrawer.DrawGUI();
         }
 
         void EnablePatches()
@@ -86,7 +85,6 @@ namespace RealismCommonLib
             new OnItemAddedOrRemovedPatch().Enable();
             new OnWeightUpdatedPatch().Enable();
             new PlayerInitPatch().Enable();
-            new ClampedSpeedPatch().Enable();
             new ApplyMotionPatch().Enable();
             new SetCharacterMovementSpeedPatch().Enable();
             new SetCharacterSprintSpeedPatch().Enable();
@@ -137,16 +135,17 @@ namespace RealismCommonLib
         void InstantiateInstanceControllers()
         {
             //global state lives for the whole EFT session
-            InitGlobalComponents(this.gameObject);
+            InitGlobalComponents();
 
             //player-scoped components get added on player init
             PlayerEvents.OnPlayerInitRef += InitPlayerComponents;
         }
 
-        private void InitGlobalComponents(GameObject go)
+        private void InitGlobalComponents()
         {
-            GameStateInstance = go.gameObject.AddComponent<GameState>();
-            AudioControllerInstance = go.gameObject.AddComponent<AudioState>();
+            AddComponent<PluginBehaviour>();
+            GameStateInstance = AddComponent<GameState>();
+            AudioControllerInstance = AddComponent<AudioState>();
         }
 
         private void InitPlayerComponents(Player player)
@@ -164,7 +163,7 @@ namespace RealismCommonLib
             ReloadStateInstance = player.gameObject.AddComponent<ReloadState>();
         }
 
-        void GetFps()
+        static void GetFps()
         {
             _averageFPS += ((Time.deltaTime / Time.timeScale) - _averageFPS) * 0.035f;
             FPS = (1f / _averageFPS);
@@ -172,7 +171,7 @@ namespace RealismCommonLib
             FPS = Mathf.Clamp(FPS, 30f, 200f);
         }
 
-        float GetFPSFactor()
+        static float GetFPSFactor()
         {
             float fpsFactor = Plugin.FPS >= 1f ? FPS_BASELINE / Plugin.FPS : 1f;
             fpsFactor = Mathf.Clamp(fpsFactor, 0.05f, 5f);

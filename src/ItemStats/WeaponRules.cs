@@ -1,6 +1,7 @@
 using System.Linq;
 using EFT.InventoryLogic;
 using RealismCommonLib.Schema;
+using SPTushonka.Reflection.Il2Cpp;
 
 namespace RealismCommonLib.ItemStats
 {
@@ -26,7 +27,7 @@ namespace RealismCommonLib.ItemStats
     {
         public static WeaponAdsInfo Evaluate(Weapon weapon)
         {
-            var parts = weapon.Mods.Select(m => new StockPart((StockKind)m.Template.RealismStockKind, m.Template.HasShoulderContact, m.Template.RealismStockAllowADS));
+            var parts = weapon.Mods.ToManagedList().Select(m => new StockPart((StockKind)m.Template.RealismStockKind, m.Template.HasShoulderContact, m.Template.RealismStockAllowADS));
             bool contact = ShoulderContactRules.HasShoulderContact(weapon.Template.RealismGunHasShoulderContact, weapon.Folded, parts, out bool stockAllows);
             var reason = ShoulderContactRules.FaceShieldAds(weapon.Template.RealismWeaponAllowADS, contact, stockAllows);
             return new WeaponAdsInfo(contact, stockAllows, reason);

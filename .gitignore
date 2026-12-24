@@ -406,3 +406,7 @@ FodyWeavers.xsd
 
 # Local SPT install path for the build
 SptPath.user.props
+
+
+# Packaged by the build
+/spt-realism-common-lib.zip

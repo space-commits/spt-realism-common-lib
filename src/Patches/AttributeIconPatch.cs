@@ -3,7 +3,7 @@ using System.Reflection;
 using EFT.InventoryLogic;
 using EFT.UI;
 using RealismCommonLib.ItemStats;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace RealismCommonLib.Patches
@@ -14,13 +14,13 @@ namespace RealismCommonLib.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return typeof(StaticIcons).GetMethod(nameof(StaticIcons.GetAttributeIcon), new Type[] { typeof(Enum) });
+            return typeof(StaticIcons).GetMethod(nameof(StaticIcons.GetAttributeIcon), new Type[] { typeof(Il2CppSystem.Enum) });
         }
 
         [PatchPrefix]
-        private static bool PatchPrefix(StaticIcons __instance, Enum id, ref Sprite? __result)
+        private static bool PatchPrefix(StaticIcons __instance, Il2CppSystem.Enum id, ref Sprite? __result)
         {
-            if (id is EItemAttributeId attributeId && ItemAttributeRegistry.TryGetIcon(__instance, attributeId, out Sprite? sprite))
+            if (id != null && id.TryUnbox(out EItemAttributeId attributeId) && ItemAttributeRegistry.TryGetIcon(__instance, attributeId, out Sprite? sprite))
             {
                 __result = sprite;
                 return false;

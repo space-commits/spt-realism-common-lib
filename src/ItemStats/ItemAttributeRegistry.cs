@@ -4,6 +4,7 @@ using System.Linq;
 using EFT;
 using EFT.InventoryLogic;
 using EFT.UI;
+using Il2CppInterop.Runtime;
 using UnityEngine;
 
 namespace RealismCommonLib.ItemStats
@@ -60,13 +61,13 @@ namespace RealismCommonLib.ItemStats
 
         private static ItemAttribute CreateCompact(int attributeId, string name, Func<string> value, Func<string>? tooltip, Func<string> displayName)
         {
-            var attribute = new ItemAttribute((EItemAttributeId)attributeId)
+            var attribute = new ItemAttribute(BoxEnum((EItemAttributeId)attributeId))
             {
                 Name = name,
                 DisplayNameFunc = displayName,
-                Base = () => 1f,
+                Base = new Func<float>(() => 1f),
                 StringValue = value,
-                DisplayType = () => EItemAttributeDisplayType.Compact,
+                DisplayType = new Func<EItemAttributeDisplayType>(() => EItemAttributeDisplayType.Compact),
                 LabelVariations = EItemAttributeLabelVariations.None,
             };
             // FullStringValue, not Tooltip: the panel shows it on hovering the whole row (as vanilla's "Limited discard"
@@ -76,7 +77,15 @@ namespace RealismCommonLib.ItemStats
         }
 
         /// <summary>The row's locale key, vanilla's form: "EItemAttributeId/&lt;Member&gt;". Tooltip and value keys extend it.</summary>
-        public static string LocaleKey(int attributeId) => ((EItemAttributeId)attributeId).LocalizationKey();
+        public static string LocaleKey(int attributeId)
+        {
+            // The interop enum doesn't have our members, so our names come from the schema
+            string? name = Schema.ItemAttributeIds.All.FirstOrDefault(a => a.Value == attributeId).Name;
+            return $"{nameof(EItemAttributeId)}/{name ?? ((EItemAttributeId)attributeId).ToString()}";
+        }
+
+        internal static Il2CppSystem.Enum BoxEnum(Enum value) =>
+            Il2CppSystem.Enum.ToObject(Il2CppType.From(value.GetType()), Convert.ToInt64(value)).Cast<Il2CppSystem.Enum>();
 
         /// <summary>
         /// A compact row whose text comes from locale keys (RealismLocales): the name from LocaleKey(id), and value and
@@ -132,7 +141,8 @@ namespace RealismCommonLib.ItemStats
                 try
                 {
                     IEnumerable<ItemAttribute>? rows = _providers[i](item);
-                    if (rows != null) item.Attributes.AddRange(rows);
+                    if (rows == null) continue;
+                    foreach (ItemAttribute row in rows) item.Attributes.Add(row);
                 }
                 catch (Exception ex)
                 {

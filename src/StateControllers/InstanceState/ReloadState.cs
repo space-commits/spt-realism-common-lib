@@ -1,4 +1,5 @@
-﻿using EFT.InventoryLogic;
+﻿using System;
+using EFT.InventoryLogic;
 using RealismCommonLib.ModifierHandlers;
 using RealismCommonLib.Utils;
 using UnityEngine;
@@ -15,6 +16,10 @@ namespace RealismCommonLib.StateControllers.InstanceState
 
     public class ReloadState : MonoBehaviour
     {
+        public ReloadState(IntPtr pointer) : base(pointer)
+        {
+        }
+
         public const float MIN_INTERNAL_RELOAD_SPEED = 0.7f;
         public const float MAX_INTERNAL_RELOAD_SPEED = 1.5f;
         public const float MIN_MAG_RELOAD_SPEED = 0.5f;

@@ -1,7 +1,7 @@
 using System.Reflection;
 using EFT;
 using RealismCommonLib.ItemStats;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace RealismCommonLib.Patches
 {
@@ -11,13 +11,13 @@ namespace RealismCommonLib.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return typeof(LocalizationManager).GetMethod(nameof(LocalizationManager.UpdateLocale), new[] { typeof(string), typeof(Locale) });
+            return typeof(LocalizationManager).GetMethod(nameof(LocalizationManager.UpdateLocale), new[] { typeof(string), typeof(EFT.Locale) });
         }
 
         [PatchPostfix]
         private static void PatchPostfix(LocalizationManager __instance, string localeId)
         {
-            if (!__instance._locales.TryGetValue(localeId, out Locale locale)) return;
+            if (!__instance._locales.TryGetValue(localeId, out EFT.Locale locale)) return;
             RealismLocales.Fill(localeId, locale);
         }
     }

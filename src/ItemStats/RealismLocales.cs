@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text.Json;
 using EFT;
-using Newtonsoft.Json;
 
 namespace RealismCommonLib.ItemStats
 {
@@ -16,6 +16,12 @@ namespace RealismCommonLib.ItemStats
         public const string FallbackLanguage = "en";
         private const string ResourceFolder = "Locales.";
         private const string ResourceExtension = ".json";
+
+        private static readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions
+        {
+            ReadCommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true,
+        };
 
         // language -> key -> text
         private static readonly Dictionary<string, Dictionary<string, string>> _tables = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
@@ -40,8 +46,7 @@ namespace RealismCommonLib.ItemStats
                 try
                 {
                     using Stream stream = assembly.GetManifestResourceStream(resource)!;
-                    using var reader = new StreamReader(stream);
-                    entries = JsonConvert.DeserializeObject<Dictionary<string, string>>(reader.ReadToEnd());
+                    entries = JsonSerializer.Deserialize<Dictionary<string, string>>(stream, _jsonOptions);
                 }
                 catch (Exception ex)
                 {
@@ -88,7 +93,7 @@ namespace RealismCommonLib.ItemStats
         {
             LocalizationManager? manager = LocalizationManager._instance;
             if (manager == null) return;
-            foreach (KeyValuePair<string, Locale> loaded in manager._locales)
+            foreach (var loaded in manager._locales)
                 Fill(loaded.Key, loaded.Value);
         }
 
@@ -96,17 +101,22 @@ namespace RealismCommonLib.ItemStats
         public static string Text(string key) => key.Localized();
 
         // Called after every EFT locale load (LocaleUpdatePatch).
-        internal static void Fill(string language, Locale locale)
+        internal static void Fill(string language, EFT.Locale locale)
         {
             if (_tables.TryGetValue(language, out var own))
-                foreach (KeyValuePair<string, string> entry in own) locale.TryAdd(entry.Key, entry.Value);
+                foreach (KeyValuePair<string, string> entry in own) AddMissing(locale, entry.Key, entry.Value);
 
             if (!language.Equals(FallbackLanguage, StringComparison.OrdinalIgnoreCase) && _tables.TryGetValue(FallbackLanguage, out var fallback))
-                foreach (KeyValuePair<string, string> entry in fallback) locale.TryAdd(entry.Key, entry.Value);
+                foreach (KeyValuePair<string, string> entry in fallback) AddMissing(locale, entry.Key, entry.Value);
 
             // A partial load may not have the source key yet; a later load fills it.
             foreach (KeyValuePair<string, string> alias in _aliases)
                 if (!locale.ContainsKey(alias.Key) && locale.TryGetValue(alias.Value, out string text)) locale[alias.Key] = text;
+        }
+
+        private static void AddMissing(EFT.Locale locale, string key, string text)
+        {
+            if (!locale.ContainsKey(key)) locale[key] = text;
         }
 
         internal static string OwnerOf(string key) => _keyOwners.TryGetValue(key, out string owner) ? owner : "?";

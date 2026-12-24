@@ -1,7 +1,8 @@
 using Comfort.Common;
 using EFT.Hideout;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Il2Cpp;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -14,14 +15,15 @@ namespace RealismCommonLib.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(EnergyController), nameof(EnergyController.SetInfinityGeneration));
+            return AccessTools.Method(typeof(EnergyController), nameof(EnergyController.Update));
         }
 
-        // EFT calls SetInfinityGeneration(IsGuest) on every hideout entry, which is false for your own hideout.
+        // EFT calls SetInfinityGeneration(IsGuest) on every hideout entry, which is false for your own hideout. Its callers
+        // have their own copy of that method, so it can't be patched. Turn it back on before the next fuel update instead.
         [PatchPrefix]
-        private static void PatchPrefix(ref bool isInfinity)
+        private static void PatchPrefix(EnergyController __instance)
         {
-            if (PluginConfig.InfiniteHideoutPower.Value) isInfinity = true;
+            if (PluginConfig.InfiniteHideoutPower.Value && !__instance.IsInfinityGeneration) __instance.SetInfinityGeneration(true);
         }
 
         public static void OnSettingChanged(object sender, EventArgs e)
@@ -34,7 +36,7 @@ namespace RealismCommonLib.Patches
             if (isOn) return;
 
             // While infinite, EFT ignores power button presses in its own switched state, so resync it from the generator.
-            GeneratorBehaviour generator = energy._generators.OfType<GeneratorBehaviour>().FirstOrDefault();
+            GeneratorBehaviour? generator = energy._generators.ToManagedList().OfType<GeneratorBehaviour>().FirstOrDefault();
             if (generator != null) energy.SetSwitchedStatus(generator.SwitchedOn);
         }
     }

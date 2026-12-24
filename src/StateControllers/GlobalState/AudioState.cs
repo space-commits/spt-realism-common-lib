@@ -1,14 +1,17 @@
-﻿using EFT;
+﻿using System;
+using EFT;
 using CommonAssets.Scripts.Audio;
 using UnityEngine;
-using HarmonyLib;
-using System.Reflection;
 
 
 namespace RealismCommonLib.StateControllers.GlobalState
 {
     public class AudioState : MonoBehaviour
     {
+        public AudioState(IntPtr pointer) : base(pointer)
+        {
+        }
+
         void Start()
         {
 
@@ -19,11 +22,8 @@ namespace RealismCommonLib.StateControllers.GlobalState
             player.UpdateMuffledState();
             float rolloff = player.CalculateMovementRolloff(EAudioMovementState.Gear, false);
 
-            FieldInfo sourceField = AccessTools.Field(typeof(Player), "_gearSource");
-            BetterSource audioSource = (BetterSource)sourceField.GetValue(player);
-
-            FieldInfo bankField = AccessTools.Field(typeof(Player), "_gearSoundBank");
-            SoundBank bank = (SoundBank)bankField.GetValue(player);
+            BetterSource audioSource = player._gearSource;
+            SoundBank bank = player._gearSoundBank;
 
             audioSource.SetActive(true);
             player.SetRolloff(audioSource, rolloff);

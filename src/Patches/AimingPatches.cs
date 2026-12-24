@@ -1,23 +1,21 @@
 ﻿using EFT;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System.Reflection;
 
 namespace RealismCommonLib.Patches
 {
     public class ToggleAimPatch : ModulePatch
     {
-        private static FieldInfo _playerField;
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(Player.ItemHandsController), "_player");
             return typeof(Player.FirearmController).GetMethod("ToggleAim", BindingFlags.Public | BindingFlags.Instance);
         }
 
         [PatchPrefix]
         private static bool Prefix(Player.FirearmController __instance)
         {
-            Player player = (Player)_playerField.GetValue(__instance);
+            Player player = __instance._player;
 
             if (player.IsYourPlayer)
             {
@@ -30,29 +28,25 @@ namespace RealismCommonLib.Patches
         }
     }
 
-    // The IsAiming setter raises AimingChanged on every change. Firearms update PWA.IsAiming first,
-    // usable items (rangefinder) after, which ReportAimState handles.
-    // Patching SetAim(bool) would miss forced cancels (sprint, jump, inventory, reloads, malfs),
-    // since those go through CurrentOperation.SetAiming/IsAiming and never call SetAim.
+    // Every aim change of a firearm goes through this setter, forced cancels (sprint, jump, inventory, reloads, malfs)
+    // included. Those never call SetAim, so patching that would miss them. PWA.IsAiming is already updated in the postfix.
+    // Usable items (rangefinder) update PWA later, AimingState.Update reports those.
+    // AimingChanged itself can't be patched on 5.0: it's empty, and the game shares its code with other empty methods.
     public class AimingChangedPatch : ModulePatch
     {
-        private static FieldInfo _playerField;
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(Player.ItemHandsController), "_player");
-            return typeof(Player.AbstractHandsController).GetMethod("AimingChanged", BindingFlags.Public | BindingFlags.Instance);
+            return AccessTools.PropertySetter(typeof(Player.FirearmController), nameof(Player.FirearmController.IsAiming));
         }
 
         [PatchPostfix]
-        private static void Postfix(Player.AbstractHandsController __instance, bool newValue)
+        private static void Postfix(Player.FirearmController __instance, bool value)
         {
-            if (__instance is not Player.ItemHandsController) return;
+            Player player = __instance._player;
 
-            Player player = (Player)_playerField.GetValue(__instance);
-
-            if (player != null && player.IsYourPlayer)
+            if (player != null && player.IsYourPlayer && Plugin.AimStateInstance != null)
             {
-                Plugin.AimStateInstance?.ReportAimState(newValue);
+                Plugin.AimStateInstance.ReportAimState(value);
             }
         }
     }
