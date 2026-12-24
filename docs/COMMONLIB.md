@@ -17,8 +17,9 @@ Shared infrastructure library for BepInEx mods targeting SPT. Provides common fr
 ```
 spt-realism-common-lib/
 ├── Plugin.cs                    # BepInEx plugin entry point, patch initialization, static singletons
+├── PluginBehaviour.cs           # Update/OnGUI, as a BepInEx 6 plugin is not a MonoBehaviour
 ├── PluginConfig.cs              # Configuration bindings and defaults
-├── PluginRegistry.cs            # Detects other loaded mods by BepInEx GUID (lazy getters, don't read in Awake)
+├── PluginRegistry.cs            # Detects other loaded mods by BepInEx GUID (lazy getters, don't read in Load)
 ├── Integration/
 │   ├── ModuleServices.cs        # Register<T>/TryGet<T> registry + typed accessors returning null objects
 │   └── IStanceInfo.cs           # Stance contract (provided by Stance-Overhaul) + NullStanceInfo
@@ -70,11 +71,12 @@ spt-realism-common-lib/
 ## Core Components
 
 ### Plugin.cs (BepInEx Entry Point)
-- Initializes on game start via `Awake()`
+- Initializes on game start via `Load()` (BepInEx 6 `BasePlugin`)
+- Registers its own MonoBehaviours in IL2CPP, adds the Realism enum members (`ItemStats/EnumMembers`) and starts reading the item stats (`ItemStats/TemplateStats`)
 - Calls `EnablePatches()` to register all Harmony patches via `.Enable()`
-- Calls `InstantiateInstanceControllers()` → adds game-lifetime MonoBehaviours to `this.gameObject`, subscribes to `PlayerEvents.OnPlayerInitArgs` for player-lifetime components
+- Calls `InstantiateInstanceControllers()` → adds game-lifetime MonoBehaviours with `AddComponent<T>()`, subscribes to `PlayerEvents.OnPlayerInitArgs` for player-lifetime components
 - Static singleton references updated on player init:
-  - `GameStateInstance`, `AudioControllerInstance` — game-lifetime, on Plugin.gameObject
+  - `GameStateInstance`, `AudioControllerInstance` — game-lifetime, on the BepInEx object
   - `PlayerStateInstance`, `WeaponStateInstance`, `HealthStateInstance`, `HazardsStateInstance`, `GearStateInstance`, `FiringStateInstance`, `SkillStateInstance`, `ReloadStateInstance`, `AimStateInstance` — player-lifetime, on player.gameObject
 
 ### Event System
@@ -91,7 +93,7 @@ spt-realism-common-lib/
 - Each event class has `internal static void Raise*()` methods
 - These call `BaseEventHandler.RaiseEvent(event)` which catches and logs exceptions
 - Patches call `Raise*` methods; listeners subscribe via `+=` / unsubscribe via `-=`
-- Dependent mods subscribe in their own Awake() or component OnAwake()
+- Dependent mods subscribe in their own Load() or component OnAwake()
 
 ### Patch Pattern
 All patches inherit from `ModulePatch` (SPT) and follow this structure:
@@ -102,12 +104,14 @@ All patches inherit from `ModulePatch` (SPT) and follow this structure:
 **Common conventions**:
 - Use `__instance` for the patched object
 - Check `player.IsYourPlayer` — ignore AI/other players
-- Access `____privateField` (four underscores) for private fields via Harmony injection
+- Private game members are public in the interop: use `__instance._field` directly. Harmony's `____field` injection and `AccessTools.Field` find nothing, as game fields are properties there
+- IL2CPP inlines small methods and merges identical ones, so a patch on those never runs or runs for unrelated methods. The build warns about both (`SPT0001`-`SPT0003`)
+- Our own MonoBehaviours need a `(IntPtr pointer) : base(pointer)` constructor
 - Raise events via `Events.XyzEvents.RaiseXyz()`
 - Apply modifiers: `StatModifiers.XyzSpeed.Apply(baseValue)` then clamp
 
 ### State Management
-**Game-lifetime** (added to `Plugin.gameObject` in `InitGlobalComponents()`):
+**Game-lifetime** (added in `InitGlobalComponents()`):
 - `GameState`: Tracks `IsInHideout`, `PlayerIsReady` by polling `Singleton<GameWorld>.Instance` on a timer
 - `AudioState`: Audio system state
 
@@ -133,7 +137,7 @@ bool isAiming = AimStateInstance.IsAiming;
 
 ### Configuration System
 **PluginConfig.cs** defines all mod settings as `ConfigEntry<T>`:
-- `InitConfigBindings(ConfigFile cfg)` — called from `Plugin.Awake()`
+- `InitConfigBindings(ConfigFile cfg)` — called from `Plugin.Load()`
 - Each entry: `cfg.Bind(category, name, defaultValue, description)`
 - Access: `PluginConfig.ConfigName.Value`
 
@@ -204,7 +208,7 @@ public void RunOnDestroy() =>
 ```
 
 ### Utils
-- **`Cloner.ShallowClone<T>(obj)`**: Invokes `MemberwiseClone` via reflection — used to clone game objects (e.g., Spring instances)
+- **`Cloner.ShallowClone<T>(obj)`**: Invokes `MemberwiseClone` (the game's own for game objects) — used to clone game objects (e.g., Spring instances)
 - **`TimeInterval`**: Throttle-timer; `Ready()` returns true once per interval
 - **`DelayTimer`**: One-shot timer; `Start()` opens an `IsActive` window for `Duration`, `Update()` returns true on the frame it expires, `Stop()` cancels early
 - **`MathUtils`**: `ClampVector`, `AreFloatsEqual`, `IsGreaterThan`, `IsLessThan` with epsilon tolerance
@@ -225,7 +229,7 @@ public void RunOnDestroy() =>
 Every module keybind goes through this, never `Input.GetKey` on a `KeyboardShortcut`. Each bind is added to EFT's own input list (`InputPreset._workingKeyCombinations`), so mod and vanilla chords are resolved together by EFT's rule: when chords share a key, the one with more keys wins. Mod chords have no special priority and sort after vanilla chords of the same size, so EFT's bindings win ties. The exception is blind fire (`W`/`S + Alt`): it never takes `Alt` from a mod chord, so `Alt` binds still work while walking, as vanilla's `Alt` actions do. Smooth lean and side step still win `Alt` by the size rule. Identical chords both fire, as two identical EFT bindings do; a warning is logged.
 
 ```csharp
-// Plugin.Awake, once for the session (EFT's input runs in and out of raid)
+// Plugin.Load, once for the session (EFT's input runs in and out of raid)
 ModKeybind patrol = ModKeybinds.Register(PluginConfig.PatrolKeybind, EModBindType.Press);
 
 // in the module's own Update
@@ -240,7 +244,7 @@ bool held = activeAim.IsHeld;        // Hold binds only
 
 ### Event Subscription Example
 ```csharp
-// Subscribe in mod Awake() or component RunOnAwake()
+// Subscribe in mod Load() or component RunOnAwake()
 RealismCommonLib.Events.ReloadEvents.MagReload += OnMagReload;
 
 private void OnMagReload()
@@ -263,10 +267,10 @@ bool isAiming = AimStateInstance.IsAiming;
 ```
 
 ### Cross-Module Data (ModuleServices)
-Contracts live in the common lib (`src/Integration/`). The module that owns the data registers an implementation in its `Awake`; consumers read through a typed accessor, which returns a null object ("module not installed" values) when nothing is registered. Sibling modules never reference each other's assemblies, and load order doesn't matter because reads happen in raid.
+Contracts live in the common lib (`src/Integration/`). The module that owns the data registers an implementation in its `Load`; consumers read through a typed accessor, which returns a null object ("module not installed" values) when nothing is registered. Sibling modules never reference each other's assemblies, and load order doesn't matter because reads happen in raid.
 
 ```csharp
-// provider (Stance-Overhaul Plugin.Awake)
+// provider (Stance-Overhaul Plugin.Load)
 ModuleServices.Register<IStanceInfo>(new StanceInfoProvider());
 
 // consumer (e.g. FOV-Fix), never null
@@ -285,12 +289,19 @@ Rules:
 5. Data every module cares about (weapon class, shoulder contact, firing state) goes on the common-lib state classes as settable properties (like `WeaponState.IsMachinePistol`), not on contracts. Modules push, the lib never references modules.
 6. Cross-module notifications go on a common-lib event class (like `PWAEvents`), raised by the provider.
 
-For third-party mods that can't register a provider, use an isolated soft-reference compat class: `Private=false` reference, `SoftDependency`, gate with `Chainloader.PluginInfos.ContainsKey`, keep all optional types inside `[MethodImpl(NoInlining)]` method bodies of one class.
+For third-party mods that can't register a provider, use an isolated soft-reference compat class: `Private=false` reference, `SoftDependency`, gate with `IL2CPPChainloader.Instance.Plugins.ContainsKey`, keep all optional types inside `[MethodImpl(NoInlining)]` method bodies of one class.
 
 ### PluginRegistry
-Flags are lazy getters over `Chainloader.PluginInfos`. Plugins that depend on the common lib aren't in `PluginInfos` during the common lib's `Awake`, so don't read these flags in any plugin's `Awake`.
+Flags are lazy getters over `IL2CPPChainloader.Instance.Plugins`. Plugins that depend on the common lib aren't in it during the common lib's `Load`, so don't read these flags in any plugin's `Load`.
 
-## Item Stats (server mod, prepatcher, schema)
+## Item Stats (server mod, schema)
+
+**SPT 5.0:** the game is native code, so a prepatcher can't add fields to its classes. This plugin does that work itself:
+- `ItemStats/TemplateStats` reads the `Realism*` keys the server mod writes into `_props` from `/client/items`, in the background at startup. `RealismTemplateProperties` offers them as extension properties with the 4.1 names, so `weaponTemplate.RealismWeaponAllowADS` still works in any file with `using RealismCommonLib.ItemStats;`. To add a stat, add its key and default there.
+- `ItemStats/EnumMembers` adds the `EItemAttributeId` and `EArmorPlateCollider` members with `EnumInjector`. C# doesn't see them, so use the constants in `RealismCommonLib.Schema`.
+- `src/Schema` holds the part of the shared schema the client needs. Keep its values equal to the server's copy.
+
+The table and the "Client code reads the fields" paragraph below describe the SPT 4.1 setup. The server mod works the same way on both.
 
 The common lib owns the custom item stats pipeline, through three sibling projects (added 2026-11-24, test case: four stats).
 
@@ -329,13 +340,13 @@ The schema source is also linked into this plugin, so `RealismCommonLib.Schema` 
 **Row layout:** `Patches/CompactAttributeLayoutPatch` re-runs EFT's one/two-column check whenever a row's text is measured, so a long name or a value that grows while the window is open switches the grid to one column instead of overlapping.
 
 **Localized text:**
-- **Setup.** Embed `Locales/<lang>.json` (flat key → text) in the module's DLL. Use `<EmbeddedResource Include="…\Locales\*.json" LogicalName="Locales.%(Filename)%(Extension)" />`, then call `ItemStats.RealismLocales.AddEmbedded(typeof(MyPlugin).Assembly)` once in `Awake`.
+- **Setup.** Embed `Locales/<lang>.json` (flat key → text) in the module's DLL. Use `<EmbeddedResource Include="…\Locales\*.json" LogicalName="Locales.%(Filename)%(Extension)" />`, then call `ItemStats.RealismLocales.AddEmbedded(typeof(MyPlugin).Assembly)` once in `Load`.
 - **Languages to ship:** `en`, `ge`, `ru`, `ch`, `fr`, `es`, `po`, `it` (EFT language codes), each with every key in `en.json`. This is the supported set.
 - **Rows.** Build them with `ItemAttributeRegistry.CreateLocalizedCompact(id, () => valueKey, () => tooltipKey)`. The name key is `ItemAttributeRegistry.LocaleKey(id)` (`EItemAttributeId/<Member>`).
 - **Loading.** `Patches/LocaleUpdatePatch` adds missing keys to each EFT language after every locale load, from that language's file, else English. Server-sent keys win.
 - **Aliases.** `RealismLocales.AddAlias(key, sourceKey)` gives a missing key another key's text in every language, for text that should read exactly like vanilla (e.g. a new type's label). No translation files needed.
 
-**Row icons:** the module that owns a row calls `ItemAttributeRegistry.SetIcon(id, IconSource)` once, e.g. in `Awake`. Sources:
+**Row icons:** the module that owns a row calls `ItemAttributeRegistry.SetIcon(id, IconSource)` once, e.g. in `Load`. Sources:
 - `IconSource.Vanilla(EItemAttributeId.SightingRange)`, or any other `GetAttributeIcon` key: effect, health factor or stimulator buff;
 - `IconSource.Resource("characteristics/icons/Fold")`;
 - `IconSource.Embedded(typeof(MyPlugin).Assembly, "balance.png")`, for a PNG embedded in the module's DLL (about 17×17 px).
@@ -343,12 +354,12 @@ The schema source is also linked into this plugin, so `RealismCommonLib.Schema` 
 `Patches/AttributeIconPatch` serves them on first display. A missing or failed icon shows none and logs one `Item attribute icon:` warning.
 
 ## Dependencies
-- **External**: BepInEx, Harmony, SPT reflection/patching libraries (`SPT.Reflection`)
+- **External**: BepInEx 6 (IL2CPP), Harmony, `SPTushonka.Reflection` (patching, IL2CPP helpers), `SPTushonka.Common` (server requests)
 - **Internal**: None (base library; provides infrastructure for all other mods)
 
 ## Plugin Loading
 - RealismCommonLib MUST load before dependent mods (declare `[BepInDependency(RealismCommonLib.Plugin.MOD_GUID)]`)
-- Plugin GUID: `"com.fontaine.realismCommonlib"`
+- Plugin GUID: `"com.fontaine.spt-realism-common-lib"`
 - Dependent mods reference `RealismCommonLib.dll` as a project reference
 
 ## Common Development Tasks for This Library

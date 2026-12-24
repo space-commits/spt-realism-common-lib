@@ -4,32 +4,23 @@ The glue that holds Realism together.
 
 Shared BepInEx client plugin that the other Realism client mods are built on. It holds the common infrastructure: events, game and player state, shared Harmony patches, stat modifier stacks, the input patch pipeline, shared keybinds, and the client side of Realism's item stats.
 
-It has no gameplay of its own, it's purely a dependency for the Realism project and third party modders who want to create mods part of the same ecosystem. Install it with any mod that depends on it, together with `spt-realism-common-lib-prepatch`, which adds the item stat fields it reads.
+It has no gameplay of its own, it's purely a dependency for the Realism project and third party modders who want to create mods part of the same ecosystem. Install it with any mod that depends on it. The item stats come from `spt-realism-common-lib-server`; without it every item uses the default values.
+
+This version is for SPT 5.0. It needs no prepatcher: `spt-realism-common-lib-prepatch` is for SPT 4.1 only.
 
 ## Building
 
-**Requirements:** the [.NET 10 SDK](https://dotnet.microsoft.com/download) and an SPT 4.1.x install.
+**Requirements:** the [.NET 10 SDK](https://dotnet.microsoft.com/download) and an SPT 5.0 install that has been started once, so BepInEx has generated `BepInEx\interop`. Rebuild after a game update.
 
-### Get the dependencies
-
-Clone these repos into the same parent folder as this one, keeping their folder names:
-
-- [spt-realism-common-lib-schema](https://github.com/space-commits/spt-realism-common-lib-schema)
-- [spt-realism-common-lib-prepatch](https://github.com/space-commits/spt-realism-common-lib-prepatch)
-
+```powershell
+dotnet build -c Release
 ```
-<any folder>\
-  SptPath.user.props
-  spt-realism-common-lib\
-  spt-realism-common-lib-schema\
-  spt-realism-common-lib-prepatch\
-```
+
+Every build creates `spt-realism-common-lib.zip` in this folder. Extract it into the SPT folder.
 
 ### Set `SptDir`
 
-`SptDir` is the SPT install folder. The build reads the game, BepInEx and SPT assemblies from it.
-
-The easiest way is a `SptPath.user.props` file in the parent folder, next to the repos. It applies to every repo in that folder:
+`SptDir` is the SPT install folder. The build reads the game, BepInEx and SPT assemblies from it. The default is a folder named `SPT 5` next to the folder that holds this repo. To use another one, put a `SptPath.user.props` file in this repo's folder (it's gitignored) or in the parent folder, where it applies to every Realism repo:
 
 ```xml
 <Project>
@@ -43,18 +34,6 @@ Other ways, which take priority over the file:
 - an `SptDir` environment variable;
 - on the command line: `dotnet build -p:SptDir="C:\Games\SPT"`.
 
-You can also put `SptPath.user.props` in this repo's folder (it's gitignored). If your SPT server isn't in `SptDir\SPT_Runtime`, also set `SptServerDir` to the folder with `SPT.Server.exe`.
-
 ### Copy builds into your SPT install (optional)
 
-By default a build only writes to this repo's `bin` folder. To have it copied into your SPT install too, add `<DeployToSpt>true</DeployToSpt>` to `SptPath.user.props`, or pass `-p:DeployToSpt=true`. Close the game and the SPT server first, or the copy fails on locked files.
-
-### Build
-
-```powershell
-dotnet build -c Release
-```
-
-The Realism client mods compile against a copy of `Assembly-CSharp.dll` with the members that `spt-realism-common-lib-prepatch` adds. The build generates it automatically (in `spt-realism-common-lib-prepatch\References`, never committed), the first time and whenever the prepatcher or the game changes.
-
-With `DeployToSpt`, the build copies `spt-realism-common-lib.dll` into `BepInEx\plugins\Realism` in your SPT install.
+Add `<DeployToSpt>true</DeployToSpt>` to `SptPath.user.props`, or pass `-p:DeployToSpt=true`, to have the build also copy the DLL into `BepInEx\plugins\Realism`. Close the game first, or the copy fails on the locked file.

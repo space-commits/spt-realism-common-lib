@@ -1,112 +1,62 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!--
+    SPT 5.0 client plugin: the game is IL2CPP and runs BepInEx 6 on .NET 10. Game and engine types come from the
+    interop assemblies in BepInEx\interop. They only exist after the game has been started once and change with every
+    game update, so rebuild after a game patch.
+
+    Every build also creates spt-realism-common-lib.zip next to this file, ready to extract into the SPT folder.
+    Directory.Build.props sets the install to build against (SptDir) and DeployToSpt.
+  -->
   <PropertyGroup>
-    <TargetFramework>netstandard2.1</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>spt-realism-common-lib</AssemblyName>
+    <RootNamespace>RealismCommonLib</RootNamespace>
     <Description></Description>
     <Version>1.0.1</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
-    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- SPT's IL2CPP analyzers flag inlined and shared patch targets. Used when they are in the NuGet cache. -->
+    <Il2CppAnalyzerDir Condition="'$(Il2CppAnalyzerDir)' == ''">$(NuGetPackageRoot)sptushonka.analyzers.il2cpp\1.3.5.1-48982.8\analyzers\dotnet\cs</Il2CppAnalyzerDir>
   </PropertyGroup>
 
-  <Target Name="Build Cleanup" AfterTargets="Build">
-    <Delete Files="$(OutDir)$(AssemblyName).pdb" />
-    <Delete Files="$(OutDir)$(AssemblyName).deps.json" />
+  <ItemGroup>
+    <Reference Include="$(BepInExDir)core\BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(BepInExDir)core\BepInEx.Unity.Common.dll" Private="false" />
+    <Reference Include="$(BepInExDir)core\BepInEx.Unity.IL2CPP.dll" Private="false" />
+    <Reference Include="$(BepInExDir)core\0Harmony.dll" Private="false" />
+    <Reference Include="$(BepInExDir)core\Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(BepInExDir)core\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(BepInExDir)plugins\sptushonka\SPTushonka.Common.dll" Private="false" />
+    <Reference Include="$(BepInExDir)plugins\sptushonka\SPTushonka.Reflection.dll" Private="false" />
+    <!-- Game types inherit across many interop assemblies, so all of them are referenced. -->
+    <Reference Include="$(InteropDir)*.dll" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(Il2CppAnalyzerDir)')">
+    <Analyzer Include="$(Il2CppAnalyzerDir)\*.dll" />
+  </ItemGroup>
+
+  <Target Name="PackageZip" AfterTargets="Build">
+    <PropertyGroup>
+      <ZipStagingDir>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)zip-staging\</ZipStagingDir>
+      <ZipInternalPath>BepInEx\plugins\Realism</ZipInternalPath>
+      <ZipOutputFile>$(MSBuildProjectDirectory)\$(AssemblyName).zip</ZipOutputFile>
+    </PropertyGroup>
+    <RemoveDir Directories="$(ZipStagingDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ZipStagingDir)$(ZipInternalPath)" />
+    <ZipDirectory SourceDirectory="$(ZipStagingDir)" DestinationFile="$(ZipOutputFile)" Overwrite="true" />
+    <RemoveDir Directories="$(ZipStagingDir)" />
+    <Message Importance="high" Text="Packaged $(TargetFileName) -&gt; $(ZipOutputFile) (inside zip: $(ZipInternalPath))" />
   </Target>
 
-  <ItemGroup>
-    <Reference Include="SPTarkov.Reflection">
-      <HintPath>$(BepInExDir)plugins\spt\spt-reflection.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="SPTarkov.Common">
-      <HintPath>$(BepInExDir)plugins\spt\spt-common.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.AudioModule">
-      <HintPath>$(ManagedDir)UnityEngine.AudioModule.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="ItemComponent.Types">
-      <HintPath>$(ManagedDir)ItemComponent.Types.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="Comfort">
-      <HintPath>$(ManagedDir)Comfort.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <!-- Patched compile reference (spt-realism-common-lib-prepatch/tools/Update-PatchedReference.ps1): includes the fields spt-realism-common-lib-prepatch
-         adds. Compile-time only; the game uses its own Assembly-CSharp, patched in memory by the prepatcher. -->
-    <Reference Include="Assembly-CSharp">
-      <HintPath>$(PatchedRefPath)</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="AnimationSystem.Types">
-      <HintPath>$(ManagedDir)AnimationSystem.Types.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine">
-      <HintPath>$(ManagedDir)UnityEngine.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.InputLegacyModule">
-      <HintPath>$(ManagedDir)UnityEngine.InputLegacyModule.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.CoreModule">
-      <HintPath>$(ManagedDir)UnityEngine.CoreModule.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.UIModule">
-      <HintPath>$(ManagedDir)UnityEngine.UIModule.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.PhysicsModule">
-      <HintPath>$(ManagedDir)UnityEngine.PhysicsModule.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.ImageConversionModule">
-      <HintPath>$(ManagedDir)UnityEngine.ImageConversionModule.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="Sirenix.Serialization">
-      <HintPath>$(ManagedDir)Sirenix.Serialization.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.UI">
-      <HintPath>$(ManagedDir)UnityEngine.UI.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.IMGUIModule">
-      <HintPath>$(ManagedDir)UnityEngine.IMGUIModule.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="Newtonsoft.Json">
-      <HintPath>$(ManagedDir)Newtonsoft.Json.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <!-- SPT's bundled BepInEx and Harmony, so the code compiles against exactly what runs. -->
-    <Reference Include="BepInEx">
-      <HintPath>$(BepInExDir)core\BepInEx.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="0Harmony">
-      <HintPath>$(BepInExDir)core\0Harmony.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-  </ItemGroup>
-
-  <!-- Shared item stat schema and rules (also compiled into the prepatcher and the server mod). -->
-  <ItemGroup>
-    <Compile Include="..\spt-realism-common-lib-schema\src\**\*.cs" Link="Schema\%(RecursiveDir)%(Filename)%(Extension)" />
-  </ItemGroup>
-  <!-- Generates the patched Assembly-CSharp before compiling. The other client mods get it by building this first. -->
-  <Import Project="..\spt-realism-common-lib-prepatch\build\PatchedReference.targets" />
-
-  <Target Name="PostBuildCopy" AfterTargets="Build" Condition="'$(DeployToSpt)' == 'true'">
-    <Copy SourceFiles="$(TargetDir)$(TargetFileName)" DestinationFolder="$(BepInExDir)plugins\Realism" />
+  <Target Name="DeployToGame" AfterTargets="PackageZip" Condition="'$(DeployToSpt)' == 'true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BepInExDir)plugins\Realism" />
   </Target>
 
 </Project>

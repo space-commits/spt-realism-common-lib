@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Configuration;
+using BepInEx.Unity.IL2CPP.Configuration;
 using EFT.InputSystem;
-using HarmonyLib;
+using SPTushonka.Reflection.Il2Cpp;
 using UnityEngine;
 
 namespace RealismCommonLib.Keybinds
@@ -64,7 +65,7 @@ namespace RealismCommonLib.Keybinds
         internal static void Rebuild()
         {
             // Plugins can register before EFT creates its input manager. The patch catches the first build then.
-            _preset ??= AccessTools.Field(typeof(InputManager), "_currentPreset")?.GetValue(null) as InputPreset;
+            _preset ??= InputManager._currentPreset;
             InputPreset? preset = _preset;
             if (preset?._workingKeyCombinations == null) return;
 
@@ -80,7 +81,8 @@ namespace RealismCommonLib.Keybinds
 
         private static void RebuildInto(InputPreset preset)
         {
-            var updateInputs = new List<IInputUpdater>(preset._updateInputs ?? Array.Empty<IInputUpdater>());
+            var updateInputs = new List<IInputUpdater>();
+            if (preset._updateInputs != null) updateInputs.AddRange(preset._updateInputs);
             var known = new HashSet<IInputUpdater>(updateInputs);
             var modCombinations = new List<InputCombination>();
 
@@ -107,7 +109,7 @@ namespace RealismCommonLib.Keybinds
                 }
 
                 var combination = new ModKeyCombination(bind);
-                combination.UpdateInput(keys, bind.Type == EModBindType.Press ? EPressType.Press : EPressType.Continuous);
+                combination.UpdateInput(keys.ToIl2CppList(), bind.Type == EModBindType.Press ? EPressType.Press : EPressType.Continuous);
                 bind.Combination = combination;
                 modCombinations.Add(combination);
             }

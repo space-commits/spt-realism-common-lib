@@ -1,4 +1,5 @@
-﻿using Comfort.Common;
+﻿using System;
+using Comfort.Common;
 using EFT;
 using EFT.Animations;
 using System.Numerics;
@@ -10,7 +11,9 @@ namespace RealismCommonLib.StateControllers.InstanceState
 {
     public class SkillState : MonoBehaviour
     {
-
+        public SkillState(IntPtr pointer) : base(pointer)
+        {
+        }
 
         public WeaponSkills WeaponSkillBuffs
         {

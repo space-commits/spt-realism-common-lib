@@ -354,6 +354,10 @@ namespace RealismCommonLib.Utils
 
             public class FollowLineScript : MonoBehaviour
             {
+                public FollowLineScript(System.IntPtr pointer) : base(pointer)
+                {
+                }
+
                 public GameObject startObject;
                 public GameObject endObject;
                 public LineRenderer lineRenderer;
@@ -374,8 +378,17 @@ namespace RealismCommonLib.Utils
 
         internal class TempCoroutine : MonoBehaviour
         {
+            public TempCoroutine(System.IntPtr pointer) : base(pointer)
+            {
+            }
+
             // throwaway host for the destroy coroutine, a static method can't start one itself
-            internal class TempCoroutineRunner : MonoBehaviour { }
+            internal class TempCoroutineRunner : MonoBehaviour
+            {
+                public TempCoroutineRunner(System.IntPtr pointer) : base(pointer)
+                {
+                }
+            }
 
             public static void DestroyAfterDelay(GameObject obj, float delay)
             {

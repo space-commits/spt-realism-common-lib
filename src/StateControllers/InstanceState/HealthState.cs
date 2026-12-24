@@ -42,6 +42,10 @@ namespace RealismCommonLib.StateControllers.InstanceState
 
     public class HealthState : MonoBehaviour
     {
+        public HealthState(IntPtr pointer) : base(pointer)
+        {
+        }
+
         private TimeInterval _baseTimeGate = new TimeInterval(5f);
 
         public List<EBodyPart> PossibleBodyParts = new List<EBodyPart>

@@ -1,4 +1,5 @@
-﻿using Comfort.Common;
+﻿using System;
+using Comfort.Common;
 using EFT;
 using EFT.Animations;
 using EFT.InventoryLogic;
@@ -27,6 +28,10 @@ namespace RealismCommonLib.StateControllers.InstanceState
 
     public class PlayerState : MonoBehaviour
     {
+        public PlayerState(IntPtr pointer) : base(pointer)
+        {
+        }
+
         private bool _isScav;
 
         private TimeInterval _staminaCalcTimer = new TimeInterval(1f);

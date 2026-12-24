@@ -1,4 +1,6 @@
+using System;
 using EFT.InputSystem;
+using Il2CppInterop.Runtime.Injection;
 
 namespace RealismCommonLib.Keybinds
 {
@@ -11,9 +13,16 @@ namespace RealismCommonLib.Keybinds
 
         public readonly ModKeybind Bind;
 
-        public ModKeyCombination(ModKeybind bind) : base(EGameKey.None, DownCommand, UpCommand)
+        public ModKeyCombination(IntPtr pointer) : base(pointer)
+        {
+            Bind = null!; // only the game would use this constructor, and it never creates one
+        }
+
+        public ModKeyCombination(ModKeybind bind) : base(ClassInjector.DerivedConstructorPointer<ModKeyCombination>())
         {
             Bind = bind;
+            ClassInjector.DerivedConstructorBody(this);
+            ClassInjector.InvokeBaseConstructor<ToggleInputKeyCombination>(this, EGameKey.None, DownCommand, UpCommand, NO_SPECIAL_PRIORITY);
         }
 
         public override bool IsLowerPriority(InputCombination combination)

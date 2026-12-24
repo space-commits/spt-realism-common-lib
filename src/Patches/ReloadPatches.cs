@@ -4,7 +4,7 @@ using HarmonyLib;
 using RealismCommonLib.StateControllers.InstanceState;
 using RealismCommonLib.Events;
 using RealismCommonLib.ModifierHandlers;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Reflection;
 using UnityEngine;
@@ -18,18 +18,15 @@ namespace RealismCommonLib.Patches
 {
     public class SetAnimatorAndProceduralValuesPatch : ModulePatch
     {
-        private static FieldInfo _playerField;
-
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(FirearmController), "_player");
             return typeof(EFT.Player.FirearmController).GetMethod("SetAnimatorAndProceduralValues", BindingFlags.Instance | BindingFlags.Public);
         }
 
         [PatchPostfix]
         private static void PatchPostfix(EFT.Player.FirearmController __instance)
         {
-            Player player = (Player)_playerField.GetValue(__instance);
+            Player player = __instance._player;
             if (player.IsYourPlayer)
             {
                 if (PluginConfig.EnableReloadLogging.Value) Logger.LogWarning("SetAnimatorAndProceduralValues");
@@ -41,18 +38,15 @@ namespace RealismCommonLib.Patches
 
     public class CheckAmmoPatch : ModulePatch
     {
-        private static FieldInfo _playerField;
-
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(FirearmController), "_player");
             return typeof(EFT.Player.FirearmController).GetMethod("CheckAmmo", BindingFlags.Instance | BindingFlags.Public);
         }
 
         [PatchPostfix]
         private static void PatchPostfix(EFT.Player.FirearmController __instance)
         {
-            Player player = (Player)_playerField.GetValue(__instance);
+            Player player = __instance._player;
             if (player.IsYourPlayer)
             {
                 if (PluginConfig.EnableReloadLogging.Value) Logger.LogWarning("===CheckAmmo===");
@@ -73,18 +67,18 @@ namespace RealismCommonLib.Patches
 
     public class CheckChamberPatch : ModulePatch
     {
-        private static FieldInfo _playerField;
-
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(FirearmController), "_player");
+            // ClientFirearmController has its own copy, but only BSG's online raids use that class
+#pragma warning disable SPT0002
             return typeof(EFT.Player.FirearmController).GetMethod("CheckChamber", BindingFlags.Instance | BindingFlags.Public);
+#pragma warning restore SPT0002
         }
 
         [PatchPrefix]
         private static void PatchPostfix(EFT.Player.FirearmController __instance)
         {
-            Player player = (Player)_playerField.GetValue(__instance);
+            Player player = __instance._player;
             if (player == null) return;
             if (player.IsYourPlayer)
             {
@@ -109,18 +103,15 @@ namespace RealismCommonLib.Patches
 
     public class BoltActionReloadPatch : ModulePatch
     {
-        private static FieldInfo _playerField;
-
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(FirearmController), "_player");
             return typeof(Player.FirearmController).GetMethod("InitiateShot", BindingFlags.Instance | BindingFlags.Public);
         }
 
         [PatchPrefix]
         private static void PatchPrefix(Player.FirearmController __instance)
         {
-            Player player = (Player)_playerField.GetValue(__instance);
+            Player player = __instance._player;
             if (player == null || !player.IsYourPlayer) return;
             bool isUBGL = __instance.Item.IsUnderBarrelDeviceActive || __instance.Item.IsGrenadeLauncher;
             if (WeaponStateInstance.IsManuallyOperated || isUBGL)
@@ -143,33 +134,46 @@ namespace RealismCommonLib.Patches
         }
     }
 
+    // Start has its own copy of FirearmsAnimator.SetMalfRepairSpeed, so that one can't be patched
     public class SetMalfRepairSpeedPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return typeof(FirearmsAnimator).GetMethod("SetMalfRepairSpeed", BindingFlags.Instance | BindingFlags.Public);
+            return AccessTools.Method(typeof(Player.FirearmController.RepairMalfunction), nameof(Player.FirearmController.RepairMalfunction.Start));
         }
 
-        [PatchPrefix]
-        private static void Prefix(FirearmsAnimator __instance, float fix)
+        [PatchPostfix]
+        private static void PatchPostfix(Player.FirearmController.RepairMalfunction __instance)
         {
             if (PlayerStateInstance == null) return;
-            Player player = Plugin.PlayerStateInstance.Player;
-            if (player == null) return;
-            Player.FirearmController fc = player.HandsController as Player.FirearmController;
-            if (fc == null) return;
-            if (fc.FirearmsAnimator == __instance)
-            {
-                if (PluginConfig.EnableReloadLogging.Value) Logger.LogWarning("===SetMalfRepairSpeed===");
+            Player player = __instance.Player;
+            if (player == null || !player.IsYourPlayer) return;
 
-                ReloadEvents.RaiseOnSetMalfFix();
+            if (PluginConfig.EnableReloadLogging.Value) Logger.LogWarning("===SetMalfRepairSpeed===");
 
-                float baseSpeed = fix * PluginConfig.GlobalFixSpeedMulti.Value;
-                float speed = StatModifiers.MalfFixSpeed.Apply(baseSpeed);
-                speed = Mathf.Clamp(speed, 0.75f, 1.18f);
+            ReloadEvents.RaiseOnSetMalfFix();
 
-                __instance.SetAnimationSpeed(speed);
-            }
+            float baseSpeed = GetFixSpeed(__instance, player) * PluginConfig.GlobalFixSpeedMulti.Value;
+            float speed = StatModifiers.MalfFixSpeed.Apply(baseSpeed);
+            speed = Mathf.Clamp(speed, 0.75f, 1.18f);
+
+            __instance.FirearmsAnimator.SetAnimationSpeed(speed);
+        }
+
+        // The value EFT works out in Start and passes to SetMalfRepairSpeed
+        private static float GetFixSpeed(Player.FirearmController.RepairMalfunction operation, Player player)
+        {
+            var malfunction = Singleton<GlobalConfiguration>.Instance.Malfunction;
+            bool leftArm = player.MovementContext.PhysicalConditionIs(EPhysicalCondition.LeftArmDamaged);
+            bool rightArm = player.MovementContext.PhysicalConditionIs(EPhysicalCondition.RightArmDamaged);
+
+            float fix = operation.Controller._buffInfo.FixSpeed;
+            if (leftArm && rightArm) fix *= malfunction.MalfRepairTwoHandsBrokenMult;
+            else if (leftArm || rightArm) fix *= malfunction.MalfRepairOneHandBrokenMult;
+
+            // Start has already cleared the weapon's own malfunction state
+            if (operation._malfStateBeforeRepair == EFT.InventoryLogic.Weapon.EMalfunctionState.HardSlide) fix *= malfunction.MalfRepairHardSlideMult;
+            return fix;
         }
     }
 
@@ -211,18 +215,15 @@ namespace RealismCommonLib.Patches
 
     public class CanStartReloadPatch : ModulePatch
     {
-        private static FieldInfo _playerField;
-
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(FirearmController), "_player");
             return typeof(Player.FirearmController).GetMethod("CanStartReload", BindingFlags.Instance | BindingFlags.Public);
         }
 
         [PatchPostfix]
         private static void PatchPostfix(Player.FirearmController __instance, bool __result)
         {
-            Player player = (Player)_playerField.GetValue(__instance);
+            Player player = __instance._player;
             if (player.IsYourPlayer == true)
             {
                 if (__result == true)
@@ -257,18 +258,15 @@ namespace RealismCommonLib.Patches
     //magazine is the one being reloaded to.
     public class ReloadMagPatch : ModulePatch
     {
-        private static FieldInfo _playerField;
-
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(FirearmController), "_player");
             return typeof(Player.FirearmController).GetMethod("ReloadMag", BindingFlags.Instance | BindingFlags.Public);
         }
 
         [PatchPrefix]
         private static void PatchPrefix(Player.FirearmController __instance, EFT.InventoryLogic.Magazine magazine)
         {
-            Player player = (Player)_playerField.GetValue(__instance);
+            Player player = __instance._player;
             if (player.IsYourPlayer)
             {
                 if (PluginConfig.EnableReloadLogging.Value)
@@ -287,18 +285,18 @@ namespace RealismCommonLib.Patches
 
     public class QuickReloadMagPatch : ModulePatch
     {
-        private static FieldInfo _playerField;
-
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(FirearmController), "_player");
+            // ClientFirearmController has its own copy, but only BSG's online raids use that class
+#pragma warning disable SPT0002
             return typeof(Player.FirearmController).GetMethod("QuickReloadMag", BindingFlags.Instance | BindingFlags.Public);
+#pragma warning restore SPT0002
         }
 
         [PatchPrefix]
         private static void PatchPrefix(Player.FirearmController __instance, EFT.InventoryLogic.Magazine magazine)
         {
-            Player player = (Player)_playerField.GetValue(__instance);
+            Player player = __instance._player;
             if (player.IsYourPlayer)
             {
                 if (PluginConfig.EnableReloadLogging.Value)
@@ -394,22 +392,21 @@ namespace RealismCommonLib.Patches
     //reset mag reload speed
     public class OnMagInsertedPatch : ModulePatch
     {
-        private static FieldInfo _playerField;
-
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(FirearmController), "_player");
-            return typeof(Player.FirearmController).GetMethod("method_50", BindingFlags.Instance | BindingFlags.Public);
+            // The animation event. It shares its code with OnMagInsertedToWeapon of the same class, which does the same.
+#pragma warning disable SPT0003
+            return typeof(Player.FirearmController).GetMethod(nameof(Player.FirearmController.IEventsConsumerOnMagIn), BindingFlags.Instance | BindingFlags.Public);
+#pragma warning restore SPT0003
         }
 
         [PatchPostfix]
-        private static void PatchPostfix(ref Player.FirearmController __instance)
+        private static void PatchPostfix(Player.FirearmController __instance)
         {
-            //number changes between versions, it's the one whose body is just CurrentOperation.OnMagInsertedToWeapon()
-            Player player = (Player)_playerField.GetValue(__instance);
+            Player player = __instance._player;
             if (player.IsYourPlayer == true)
             {
-                if (PluginConfig.EnableReloadLogging.Value == true) Logger.LogWarning("===OnMagInsertedPatch/method_50===");
+                if (PluginConfig.EnableReloadLogging.Value == true) Logger.LogWarning("===OnMagInsertedPatch===");
 
                 ReloadStateInstance.ResetMagazineReloadState();
             }
@@ -418,11 +415,8 @@ namespace RealismCommonLib.Patches
 
     public class ReloadCylinderMagazinePatch : ModulePatch
     {
-        private static FieldInfo _playerField;
-
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(FirearmController), "_player");
             return typeof(Player.FirearmController).GetMethod("ReloadCylinderMagazine", BindingFlags.Instance | BindingFlags.Public);
         }
 
@@ -439,7 +433,7 @@ namespace RealismCommonLib.Patches
         [PatchPostfix]
         private static void PatchPostfix(Player.FirearmController __instance, bool __state)
         {
-            Player player = (Player)_playerField.GetValue(__instance);
+            Player player = __instance._player;
             if (player.IsYourPlayer == true)
             {
                 if (!__state) return;
@@ -456,11 +450,8 @@ namespace RealismCommonLib.Patches
 
     public class ReloadWithAmmoPatch : ModulePatch
     {
-        private static FieldInfo _playerField;
-
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(FirearmController), "_player");
             return typeof(Player.FirearmController).GetMethod("ReloadWithAmmo", BindingFlags.Instance | BindingFlags.Public);
         }
 
@@ -477,7 +468,7 @@ namespace RealismCommonLib.Patches
         [PatchPostfix]
         private static void PatchPostfix(Player.FirearmController __instance, bool __state)
         {
-            Player player = (Player)_playerField.GetValue(__instance);
+            Player player = __instance._player;
             if (player.IsYourPlayer == true)
             {
                 if (!__state) return;
@@ -493,18 +484,15 @@ namespace RealismCommonLib.Patches
 
     public class ReloadBarrelsPatch : ModulePatch
     {
-        private static FieldInfo _playerField;
-
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(FirearmController), "_player");
             return typeof(Player.FirearmController).GetMethod("ReloadBarrels", BindingFlags.Instance | BindingFlags.Public);
         }
 
         [PatchPostfix]
         private static void PatchPostfix(Player.FirearmController __instance)
         {
-            Player player = (Player)_playerField.GetValue(__instance);
+            Player player = __instance._player;
             if (player.IsYourPlayer == true)
             {
                 ReloadStateInstance.IsAttemptingToReloadInternalMag = true;

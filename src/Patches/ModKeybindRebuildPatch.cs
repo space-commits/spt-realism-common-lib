@@ -2,7 +2,7 @@ using System.Reflection;
 using EFT.InputSystem;
 using HarmonyLib;
 using RealismCommonLib.Keybinds;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace RealismCommonLib.Patches
 {

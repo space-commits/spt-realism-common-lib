@@ -4,7 +4,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using UnityEngine;
-using Newtonsoft.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.IO;
 using System.Reflection;
 
@@ -99,6 +100,14 @@ namespace RealismCommonLib.Utils
         private static string OutTanStr = "0";
         private static string SaveDirectory = PluginConfig.CurveFilePath.Value;
 
+        // Same file format as the Newtonsoft one of SPT 4.1: public fields, and infinite tangents as "Infinity"
+        private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            IncludeFields = true,
+            NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+        };
+
         static CurveDrawer()
         {
             LoadFromFile(SaveDirectory);
@@ -175,7 +184,7 @@ namespace RealismCommonLib.Utils
         {
             if (!ShowUI) return;
 
-            WindowRect = GUI.Window(WindowId, WindowRect, DrawWindow, "Curve Editor");
+            WindowRect = GUI.Window(WindowId, WindowRect, new Action<int>(DrawWindow), "Curve Editor");
         }
 
         private static void DrawWindow(int id)
@@ -473,12 +482,7 @@ namespace RealismCommonLib.Utils
                     file.curves[kvp.Key] = new SerializableVector3Curve(kvp.Value);
                 }
 
-                var settings = new JsonSerializerSettings
-                {
-                    Formatting = Formatting.Indented
-                };
-
-                string json = JsonConvert.SerializeObject(file, settings);
+                string json = JsonSerializer.Serialize(file, JsonOptions);
                 string filePath = GetFilePath(directory);
 
                 Directory.CreateDirectory(Path.GetDirectoryName(filePath) ?? string.Empty);
@@ -507,7 +511,7 @@ namespace RealismCommonLib.Utils
 
                 string json = File.ReadAllText(filePath);
 
-                var file = JsonConvert.DeserializeObject<CurveFile>(json);
+                var file = JsonSerializer.Deserialize<CurveFile>(json, JsonOptions);
 
                 if (file == null || file.curves == null)
                 {

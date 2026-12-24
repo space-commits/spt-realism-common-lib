@@ -1,4 +1,5 @@
-﻿using EFT.InventoryLogic;
+﻿using System;
+using EFT.InventoryLogic;
 using EFT;
 using RealismCommonLib.Events;
 using RealismCommonLib.Utils;
@@ -11,6 +12,10 @@ namespace RealismCommonLib.StateControllers.InstanceState
 {
     public class AimingState : MonoBehaviour
     {
+        public AimingState(IntPtr pointer) : base(pointer)
+        {
+        }
+
         // last value sent through PlayerEvents.AimStateChanged
         private bool _lastReportedAiming;
 

@@ -3,7 +3,7 @@ using UnityEngine;
 using EFT;
 using HarmonyLib;
 using RealismCommonLib.Events;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System.Reflection;
 using static EFT.Player;
 using static RealismCommonLib.Plugin;
@@ -24,7 +24,7 @@ namespace RealismCommonLib.Patches
         {
             if (__instance.IsYourPlayer)
             {
-                AbstractHandsController controller = (AbstractHandsController)AccessTools.Field(typeof(Player), "_handsController").GetValue(__instance);
+                AbstractHandsController controller = __instance._handsController;
 
                 if (controller != null)
                 {
@@ -49,18 +49,15 @@ namespace RealismCommonLib.Patches
 
     public class OnWeightUpdatedPatch : ModulePatch
     {
-        private static FieldInfo _playerField;
-
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(global::Physical), "_player");
             return AccessTools.Method(typeof(global::Physical), nameof(global::Physical.OnWeightUpdated));
         }
 
         [PatchPostfix]
         private static void PatchPostfix(global::Physical __instance)
         {
-            Player player = (Player)_playerField.GetValue(__instance);
+            Player player = __instance._player;
             if (player != null && player.IsYourPlayer)
             {
                 PlayerEvents.RaiseOnWeightUpdated();
@@ -109,18 +106,15 @@ namespace RealismCommonLib.Patches
 
     public class ApplyMotionPatch : ModulePatch
     {
-        private static FieldInfo _playerField;
-
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(MovementContext), "_player");
             return AccessTools.Method(typeof(MovementState), nameof(MovementState.ApplyMotion));
         }
 
         [PatchPrefix]
         private static void Prefix(MovementState __instance, ref Vector3 motion)
         {
-            Player player = (Player)_playerField.GetValue(__instance.MovementContext);
+            Player player = __instance.MovementContext._player;
             if (!player.IsYourPlayer) return;
 
             if (__instance.MovementContext.IsSprintEnabled)
@@ -134,29 +128,6 @@ namespace RealismCommonLib.Patches
                 motion *= multiplier;
             }
 
-        }
-    }
-
-    public class ClampedSpeedPatch : ModulePatch
-    {
-        private static FieldInfo _playerField;
-
-        protected override MethodBase GetTargetMethod()
-        {
-            _playerField = AccessTools.Field(typeof(MovementContext), "_player");
-            return AccessTools.PropertyGetter(typeof(MovementContext), "ClampedSpeed");
-        }
-
-        [PatchPostfix]
-        private static void Postfix(MovementContext __instance, ref float __result)
-        {
-            Player player = (Player)_playerField.GetValue(__instance);
-            if (!player.IsYourPlayer) return;
-
-            if (__instance.IsSprintEnabled)
-                __result *= StatModifiers.SprintSpeedModifier.Apply(1f);
-            // else
-            //     __result *= StatModifiers.WalkSpeedModifier.Apply(1f);
         }
     }
 

@@ -1,4 +1,5 @@
-﻿using Comfort.Common;
+﻿using System;
+using Comfort.Common;
 using EFT;
 using EFT.Animations;
 using EFT.InventoryLogic;
@@ -11,6 +12,10 @@ namespace RealismCommonLib.StateControllers.GlobalState
 {
     public class GameState : MonoBehaviour
     {
+        public GameState(IntPtr pointer) : base(pointer)
+        {
+        }
+
         private TimeInterval _checkGate = new TimeInterval(0.25f);
 
         public bool IsInHideout { get; private set; } = false;

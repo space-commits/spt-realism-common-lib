@@ -4,9 +4,10 @@ using Comfort.Common;
 using EFT;
 using EFT.Communications;
 using EFT.InventoryLogic;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using JsonType;
 using RealismCommonLib.Schema;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace RealismCommonLib.Patches
 {
@@ -24,7 +25,10 @@ namespace RealismCommonLib.Patches
         {
             if (PluginRegistry.PlatesOverhaulEnabled) return;
 
-            int count = itemTemplates.Values.Count(UsesCustomPlate);
+            int count = 0;
+            foreach (ItemTemplate template in itemTemplates.Values)
+                if (UsesCustomPlate(template)) count++;
+
             if (count == 0) return;
 
             Plugin.ModLogger.LogError($"{count} item(s) use Plates Overhaul plate hitboxes, but the Plates Overhaul client plugin isn't installed: those plates won't stop anything. Install spt-plates-overhaul.dll, or remove the plates server mod.");
@@ -41,7 +45,7 @@ namespace RealismCommonLib.Patches
 
         private static bool UsesCustomPlate(ItemTemplate template)
         {
-            EArmorPlateCollider[]? colliders = template switch
+            Il2CppStructArray<EArmorPlateCollider>? colliders = template switch
             {
                 ArmoredEquipmentTemplate armor => armor.armorPlateColliders,
                 VestTemplate vest => vest.armorPlateColliders,

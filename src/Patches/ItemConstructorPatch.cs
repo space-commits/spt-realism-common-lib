@@ -2,7 +2,7 @@ using System;
 using System.Reflection;
 using EFT.InventoryLogic;
 using RealismCommonLib.ItemStats;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace RealismCommonLib.Patches
 {

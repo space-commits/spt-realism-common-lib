@@ -1,4 +1,5 @@
-﻿using RealismCommonLib.Events;
+﻿using System;
+using RealismCommonLib.Events;
 using RealismCommonLib.Utils;
 using UnityEngine;
 using static EFT.Player;
@@ -10,6 +11,10 @@ namespace RealismCommonLib.StateControllers.InstanceState
 
     public class FiringState : MonoBehaviour
     {
+        public FiringState(IntPtr pointer) : base(pointer)
+        {
+        }
+
         private DelayTimer _firingTimer = new DelayTimer(PluginConfig.FiringResetDelay.Value);
         private DelayTimer _firingDeafenTimer = new DelayTimer(PluginConfig.FiringDeafenResetDelay.Value);
         private DelayTimer _firingMovementTimer = new DelayTimer(PluginConfig.FiringMovementResetDelay.Value);
