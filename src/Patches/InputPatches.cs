@@ -20,6 +20,7 @@ namespace RealismCommonLib.Patches
         {
             ECommand.SelectFirstPrimaryWeapon,
             ECommand.SelectSecondPrimaryWeapon,
+            ECommand.SelectSecondaryWeapon,
             ECommand.QuickSelectSecondaryWeapon,
             ECommand.ToggleStepLeft,
             ECommand.ToggleStepRight,
@@ -31,7 +32,17 @@ namespace RealismCommonLib.Patches
             ECommand.LeftStanceToggle,
             ECommand.ToggleBreathing,
             ECommand.ToggleBipods,
-            ECommand.ToggleShooting
+            ECommand.ToggleShooting,
+            ECommand.ReloadWeapon,
+            ECommand.QuickReloadWeapon,
+            ECommand.CheckAmmo,
+            ECommand.CheckChamber,
+            ECommand.CheckFireMode,
+            ECommand.ChangeWeaponMode,
+            ECommand.ForceAutoWeaponMode,
+            ECommand.UnloadMagazine,
+            ECommand.ExamineWeapon,
+            ECommand.FoldStock
         };
 
         //commands that won't be vetoed and need the game's logic to run before the event is raised

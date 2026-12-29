@@ -53,6 +53,20 @@ namespace RealismCommonLib.StateControllers.InstanceState
             }
         }
 
+        /// <summary>
+        /// Level of the skill for the type of weapon in hands, e.g. Pistols.
+        /// </summary>
+        public float WeaponSkillLevel
+        {
+            get
+            {
+                var weapon = WeaponStateInstance.WeaponInstance;
+                if (weapon == null) return 0f;
+                PlayerStateInstance.Player.Skills.WeaponSkills.TryGetValue(weapon.GetType(), out WeaponSkill skill);
+                return skill?.SummaryLevel ?? 0f;
+            }
+        }
+
         public float ReloadSkillMulti
         {
             get

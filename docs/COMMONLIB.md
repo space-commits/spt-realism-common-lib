@@ -83,6 +83,7 @@ spt-realism-common-lib/
 | Class | Events |
 |-------|--------|
 | `PlayerEvents` | `OnPlayerInitArgs(Player)`, `OnPlayerInit`, `AimStateChanged`, `OnShotFired`, `OnWeaponDraw`, `OnItemAddedOrRemoved` |
+| `WeaponEvents` | `WeaponDraw` (a gun is about to be drawn, `StatModifiers.DrawSpeed` is applied right after) |
 | `ReloadEvents` | `WeaponStateReset`, `ChamberCheck`, `CheckAmmo`, `BoltActionPump`, `MalfFix`, `Rechamber`, `MagReload`, `QuickMagReload`, `NewMagInserted`, `CurrentMagRemoved`, `InternalMagReload` |
 | `InputEvents` | `WeaponSwapInput`, `ToggleStepOutInput`, `ChangeStanceInput`, `ToggleBipodInput`, `ToggleLeftStanceInput`, `ToggleBreathingInput`, `ToggleShootingInput`, `ScrollInput`, `WeaponMountingInput`, `ToggleGogglesInput`, `ChangeScopeInput`, `ChangeScopeMagnificationInput` |
 | `PWAEvents` | `OnUpdateWeaponVariables(FirearmController)`, `OnPWAInitialize(FirearmController)` |
@@ -119,7 +120,7 @@ All patches inherit from `ModulePatch` (SPT) and follow this structure:
 - `HazardsState`: `TotalRadiation`, `TotalToxicity`
 - `GearState`: `NVGIsActive`, `ThermalIsActive`, `FaceShieldIsActive`, `HasGasMask`
 - `FiringState`: Firing state flags
-- `SkillState`: Skill stat buffs (e.g., `AimSkillADSBuff`)
+- `SkillState`: Skill stat buffs (e.g., `AimSkillADSBuff`) and levels (`StrengthLevel`, `WeaponSkillLevel` for the type of weapon in hands)
 - `ReloadState`: Tracks reload operation type (`IsMagReloading`, `IsQuickReloading`, `ReloadAnimationSupportsActiveAim`, etc.)
 
 **Access pattern** (from any mod):
@@ -158,6 +159,8 @@ StatModifiers.MagReloadSpeed.Remove(_myHandle);
 Static `StatModifiers` registry:
 - Reload: `MagReloadSpeed`, `QuickMagReloadSpeed`, `CheckAmmoSpeed`, `CheckChamberSpeed`, `PumpBoltSpeed`, `MalfFixSpeed`, `RechamberSpeed`, `NoMagReloadSpeed`, `NewMagReloadSpeed`, `CurrentMagRemoveSpeed`, `InternalReloadModifier`
 - Movement: `MaxWalkSpeedModifier`, `MaxSprintSpeedModifier`, `SprintAccelModifier`, `PreSprintAccelModifier`
+- Firing: `RecoilStrength` — strength of each shot's recoil, on the gun and the camera (`str` in `ProceduralWeaponAnimation.Shoot`)
+- Swapping: `DrawSpeed` — speed of the draw animation. Set it in a `WeaponEvents.WeaponDraw` handler, which gets the weapon being drawn, whether it's a quick draw, and EFT's own speed (`BaseSpeed`, skill included). For an absolute speed, set the multiplier to `speed / BaseSpeed`, but only one module can do that. The put-away isn't affected
 
 **`BoolGateSet` / `BoolGateHandle`** — compound boolean gate (all handles must allow):
 ```csharp
@@ -176,6 +179,9 @@ BoolHandlers.CanAim.Remove(_myGate);
 
 Static `BoolHandlers` registry:
 - `CanAim` — gates whether ADS is permitted; checked by `AimingState.PlayerCanAim`
+- `QuickDrawTimeLimit` — EFT only draws the pistol fast if putting the last gun away took under a second. Disallow it to lift that limit for the local player
+
+**Rule:** the common lib doesn't change how the base game plays on its own. It offers modifiers and gates that leave everything vanilla until a module uses them.
 
 ### PatchPipeline System
 Used to coordinate patch behavior across handlers/mods without tight coupling.  
@@ -186,7 +192,7 @@ All pipelines are registered in the static `Pipelines` class.
 **`PatchOverrideHandler<TContext>`**: Registered subscribers run custom override logic when an override is signaled.
 
 Currently defined pipelines (in `Pipelines.cs`):
-- `Pipelines.InputVetoPipeline` — veto input commands (e.g., suppress fire key)
+- `Pipelines.InputVetoPipeline` — veto input commands (e.g., suppress fire key). Since 2026-12-28 it also gets the weapon manipulations (reload, quick reload, check ammo/chamber/fire mode, change fire mode, unload magazine, inspect, fold stock) and the pistol key. A veto on a weapon key doesn't stop the switch itself: EFT does that afterwards, in `PlayerInputTranslator.SetSlotItem`
 - `Pipelines.InputOverridePipeline` — signal that an input command should be overridden
 - `Pipelines.InputOverrideHandler` — run override logic for an input command
 
@@ -213,7 +219,7 @@ public void RunOnDestroy() =>
 ## Public API
 
 ### For Dependent Mods
-- **Events**: Subscribe to static events in `PlayerEvents`, `ReloadEvents`, `InputEvents`, `PWAEvents`
+- **Events**: Subscribe to static events in `PlayerEvents`, `ReloadEvents`, `WeaponEvents`, `InputEvents`, `PWAEvents`
 - **State**: Via `Plugin` static singletons (`PlayerStateInstance`, `WeaponStateInstance`, etc.)
 - **Config**: `PluginConfig.ConfigName.Value`
 - **Float modifiers**: `StatModifiers.XyzSpeed.Add(1f)` → `FloatMultiplierHandle`, update `.Multiplier`, remove on destroy
@@ -303,7 +309,7 @@ The common lib owns the custom item stats pipeline, through three sibling projec
 
 Client code reads the fields directly (`weaponTemplate.RealismWeaponAllowADS`). That's why this project compiles against `spt-realism-common-lib-prepatch/References/Assembly-CSharp.dll` (see the `update-patched-reference` skill). Fields today:
 - `ItemTemplate.RealismAllowADS` (default true)
-- `WeaponTemplate.RealismGunHasShoulderContact` (true)
+- `WeaponTemplate.RealismGunHasShoulderContact` (false; the weapon has a built-in stock. Worked out by the server when the template leaves it out)
 - `WeaponTemplate.RealismWeaponAllowADS` (true)
 - `ModTemplate.RealismStockAllowADS` (false)
 

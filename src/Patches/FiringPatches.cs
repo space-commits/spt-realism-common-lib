@@ -1,6 +1,7 @@
 ﻿using EFT.Animations;
 using EFT;
 using HarmonyLib;
+using RealismCommonLib.ModifierHandlers;
 using SPT.Reflection.Patching;
 using System;
 using System.Collections.Generic;
@@ -22,16 +23,27 @@ namespace RealismCommonLib.Patches
             return typeof(ProceduralWeaponAnimation).GetMethod("Shoot");
         }
 
-        [PatchPostfix]
-        public static void PatchPostfix(ProceduralWeaponAnimation __instance, float str)
+        [PatchPrefix]
+        private static void PatchPrefix(ProceduralWeaponAnimation __instance, ref float str)
         {
-            FirearmController firearmController = (FirearmController)_fcField.GetValue(__instance);
-            Player player = (Player)_playerField.GetValue(firearmController);
+            if (IsLocalPlayer(__instance))
+                str = StatModifiers.RecoilStrength.Apply(str);
+        }
 
-            if (player != null && player.IsYourPlayer)
-            {
+        [PatchPostfix]
+        public static void PatchPostfix(ProceduralWeaponAnimation __instance)
+        {
+            if (IsLocalPlayer(__instance))
                 Plugin.FiringStateInstance.SetFiringState();
-            }
+        }
+
+        private static bool IsLocalPlayer(ProceduralWeaponAnimation pwa)
+        {
+            FirearmController firearmController = (FirearmController)_fcField.GetValue(pwa);
+            if (firearmController == null) return false;
+
+            Player player = (Player)_playerField.GetValue(firearmController);
+            return player != null && player.IsYourPlayer;
         }
     }
 }

@@ -101,6 +101,7 @@ namespace RealismCommonLib
 
             //Reload
             new SetAnimatorAndProceduralValuesPatch().Enable();
+            new QuickDrawPatch().Enable();
             new CheckAmmoPatch().Enable();
             new CheckChamberPatch().Enable();
             new BoltActionReloadPatch().Enable();

@@ -26,6 +26,18 @@ namespace RealismCommonLib.Patches
             return typeof(EFT.Player.FirearmController).GetMethod("SetAnimatorAndProceduralValues", BindingFlags.Instance | BindingFlags.Public);
         }
 
+        // The time limit probably keeps a quick draw that never finished from speeding up a later one.
+        // FastSlotSelection covers that without it: it's reset by the next weapon key
+        [PatchPrefix]
+        private static void PatchPrefix(EFT.Player.FirearmController __instance)
+        {
+            if (BoolHandlers.QuickDrawTimeLimit.Evaluate()) return;
+
+            Player player = (Player)_playerField.GetValue(__instance);
+            if (player.IsYourPlayer && player.QuickdrawWeaponFast && player.FastSlotSelection)
+                player.QuickdrawTime = GameHelper.PastTime;
+        }
+
         [PatchPostfix]
         private static void PatchPostfix(EFT.Player.FirearmController __instance)
         {
@@ -35,7 +47,59 @@ namespace RealismCommonLib.Patches
                 if (PluginConfig.EnableReloadLogging.Value) Logger.LogWarning("SetAnimatorAndProceduralValues");
 
                 ReloadEvents.RaiseWeaponAnimationStateReset();
+                ApplyDrawSpeed(__instance, player);
             }
+        }
+
+        // EFT sets the draw speed before the draw starts and again once the gun is ready, so this only affects the draw itself
+        private static void ApplyDrawSpeed(EFT.Player.FirearmController controller, Player player)
+        {
+            bool isQuickDraw = QuickDrawPatch.IsQuickDraw;
+            QuickDrawPatch.IsQuickDraw = false;
+
+            var operation = controller.CurrentOperation;
+            if (operation != null && !(operation is EFT.Player.FirearmController.SpawnOperation)) return;
+
+            IAnimator animator = controller.FirearmsAnimator.Animator;
+            float baseSpeed = AnimationControllerParametersTable.GetFloatSpeedDraw(animator);
+            WeaponEvents.RaiseWeaponDraw(new WeaponDrawArgs(controller.Item, isQuickDraw, baseSpeed));
+
+            MultiplyDrawSpeed(animator);
+            // EFT leaves the body's speed alone for a quick draw
+            if (!isQuickDraw)
+                MultiplyDrawSpeed(player.MovementContext.PlayerAnimator.Animator);
+        }
+
+        private static void MultiplyDrawSpeed(IAnimator animator)
+        {
+            float speed = AnimationControllerParametersTable.GetFloatSpeedDraw(animator);
+            AnimationControllerParametersTable.SetSpeedDraw(animator, StatModifiers.DrawSpeed.Apply(speed));
+        }
+    }
+
+    // EFT only asks for this speed when it has accepted a quick draw
+    public class QuickDrawPatch : ModulePatch
+    {
+        private static FieldInfo _playerField;
+
+        // for the draw that's being set up right now
+        internal static bool IsQuickDraw;
+
+        protected override MethodBase GetTargetMethod()
+        {
+            _playerField = AccessTools.Field(typeof(FirearmController), "_player");
+            return typeof(EFT.Player.FirearmController).GetMethod("GetWeaponDrawSpeedMultiplier", BindingFlags.Instance | BindingFlags.Public);
+        }
+
+        [PatchPostfix]
+        private static void PatchPostfix(EFT.Player.FirearmController __instance, bool useFastDropAnimationSpeed)
+        {
+            // also used for putting the last gun away
+            if (useFastDropAnimationSpeed) return;
+
+            Player player = (Player)_playerField.GetValue(__instance);
+            if (player.IsYourPlayer)
+                IsQuickDraw = true;
         }
     }
 
@@ -52,6 +116,9 @@ namespace RealismCommonLib.Patches
         [PatchPostfix]
         private static void PatchPostfix(EFT.Player.FirearmController __instance)
         {
+            // during a draw, input still goes to the previous weapon's destroyed controller
+            if (__instance.FirearmsAnimator == null) return;
+
             Player player = (Player)_playerField.GetValue(__instance);
             if (player.IsYourPlayer)
             {
@@ -84,6 +151,9 @@ namespace RealismCommonLib.Patches
         [PatchPrefix]
         private static void PatchPostfix(EFT.Player.FirearmController __instance)
         {
+            // during a draw, input still goes to the previous weapon's destroyed controller
+            if (__instance.FirearmsAnimator == null) return;
+
             Player player = (Player)_playerField.GetValue(__instance);
             if (player == null) return;
             if (player.IsYourPlayer)

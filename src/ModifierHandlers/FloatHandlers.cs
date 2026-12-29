@@ -62,5 +62,10 @@ namespace RealismCommonLib.ModifierHandlers
         public static readonly FloatMultiplierSet SprintAccelModifier = new();
         public static readonly FloatMultiplierSet PreSprintAccelModifier = new();
 
+        //Firing. Strength of each shot's recoil, on the gun and the camera
+        public static readonly FloatMultiplierSet RecoilStrength = new();
+
+        //Swapping. Speed of the draw animation, set it from WeaponEvents.WeaponDraw
+        public static readonly FloatMultiplierSet DrawSpeed = new();
     }
 }
