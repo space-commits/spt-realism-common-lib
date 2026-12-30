@@ -116,7 +116,7 @@ All patches inherit from `ModulePatch` (SPT) and follow this structure:
 - `PlayerState`: Holds `Player` reference; exposes `FirearmController`, `PWA`, movement state (`IsMoving`, `IsSprinting`), `IsScav`, `WeaponIsReady`, `IsUsingStationaryWeapon`
 - `WeaponState`: Weapon class flags (`IsPistol`, `TreatAsPistol`), ergo, weight, length, `BipodIsDeployed`
 - `AimingState`: `IsAiming` (from PWA), `PlayerCanAim` (evaluated from `BoolHandlers.CanAim` gate set)
-- `HealthState`: Health/injury state flags
+- `HealthState`: Health/injury state flags. `HasInjuredArm` is EFT's own check (fractured or blacked, false on painkillers). The other arm flags aren't updated yet and stay false
 - `HazardsState`: `TotalRadiation`, `TotalToxicity`
 - `GearState`: `NVGIsActive`, `ThermalIsActive`, `FaceShieldIsActive`, `HasGasMask`
 - `FiringState`: Firing state flags

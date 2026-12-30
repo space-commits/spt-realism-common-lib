@@ -108,6 +108,18 @@ namespace RealismCommonLib.StateControllers.InstanceState
 
         public bool IsOnPainKiller { get; private set; } = false;
 
+        /// <summary>
+        /// Either arm is fractured or blacked and not covered by painkillers, by EFT's own check.
+        /// </summary>
+        public bool HasInjuredArm
+        {
+            get
+            {
+                return PlayerStateInstance.Player.MovementContext.PhysicalConditionContainsAny(
+                    EPhysicalCondition.LeftArmDamaged | EPhysicalCondition.RightArmDamaged);
+            }
+        }
+
         public bool ArmsAreIncapacitated
         {
             get

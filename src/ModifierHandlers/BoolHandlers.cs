@@ -46,7 +46,7 @@ namespace RealismCommonLib.ModifierHandlers
     {
         public static readonly BoolGateSet CanAim = new();
 
-        //EFT only gives a quick draw its speed if putting the last gun away took under a second. Disallow to lift that limit
+        //EFT drops the quick draw speed if the put-away took over a second. Disallow to lift that limit
         public static readonly BoolGateSet QuickDrawTimeLimit = new();
     }
 }
